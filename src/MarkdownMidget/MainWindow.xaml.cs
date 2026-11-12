@@ -122,7 +122,7 @@ public partial class MainWindow : Window
     private bool _closed;            // closed/no-document state — shows ClosedSplash
     private (int curW, int curH, int natW, int natH) _imgResize;
     private (int Token, bool CanCopy) _imageMenu;   // Copy image, from the image menu's message (ImageCopy.MenuState)
-    private int _imageCopyAsked;                     // the token of the newest Copy image asked for
+    private readonly ImageCopy.Asks _imageCopyAsks = new(ImageCopy.ClipboardSequence);   // which Copy image answer may write
     private readonly DispatcherTimer _dirtyTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
     private FindDialog? _findDialog;
@@ -466,10 +466,11 @@ public partial class MainWindow : Window
 
     private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        string type;
+        string type, json;
         try
         {
-            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            json = e.WebMessageAsJson;   // read once here; Copy image's answer, which can be tens of megabytes, uses this copy
+            using var doc = JsonDocument.Parse(json);
             type = doc.RootElement.GetProperty("type").GetString() ?? "";
         }
         catch
@@ -632,10 +633,7 @@ public partial class MainWindow : Window
                 break;
             case LinkOpening.RefusedMessageType: FlashStatus(LinkOpening.RefusedNote); break;
             case ImageCopy.MessageType:   // the editor's answer to Copy image: decoded off the UI thread, then put on the clipboard
-                {
-                    var json = e.WebMessageAsJson;
-                    Dispatcher.BeginInvoke(async () => await CompleteImageCopyAsync(json));
-                }
+                Dispatcher.BeginInvoke(async () => await CompleteImageCopyAsync(json));
                 break;
         }
     }
@@ -643,7 +641,7 @@ public partial class MainWindow : Window
     private async Task CompleteImageCopyAsync(string json)
     {
         var answer = await Task.Run(() => ImageCopy.Read(json));
-        if (answer.Token == 0 || answer.Token != _imageCopyAsked) return;   // not asked for, or a later Copy image was asked for while this one was read
+        if (!_imageCopyAsks.TryTake(answer.Token)) return;   // not the newest ask, already written, or the clipboard changed meanwhile
         if (ImageCopy.Put(answer, data => Clipboard.SetDataObject(data, copy: true)) is { } note) FlashStatus(note);
     }
 
@@ -699,16 +697,15 @@ public partial class MainWindow : Window
         if (cm.Items.OfType<MenuItem>().FirstOrDefault(m => (m.Tag as string) == "copyLink") is { } copyLink)   // shown on a link only
             (copyLink.Visibility, copyLink.CommandParameter) = (string.IsNullOrEmpty(link) ? Visibility.Collapsed : Visibility.Visible, link);
         if (cm.Items.OfType<MenuItem>().FirstOrDefault(m => (m.Tag as string) == "copyImage") is { } copyImage)   // on a picture only, read-only too
-            (copyImage.Visibility, copyImage.IsEnabled) = (menu == "image" ? Visibility.Visible : Visibility.Collapsed, menu == "image" && _imageMenu.CanCopy);
+            (copyImage.Visibility, copyImage.IsEnabled) = ImageCopy.MenuItem(menu, _imageMenu);
         ShowMenuOverEditor(cm, x, y);
     }
 
     /// <summary>Copy image: asks the editor to draw the right-clicked picture; its answer comes back as an
-    /// <see cref="ImageCopy.MessageType"/> message, and only the answer to this, the newest ask, is used.</summary>
+    /// <see cref="ImageCopy.MessageType"/> message, and <see cref="ImageCopy.Asks"/> decides whether it is used.</summary>
     private void CopyImage_Click(object sender, RoutedEventArgs e)
     {
-        if (_sourceMode || !_editorReady || !_imageMenu.CanCopy) return;
-        _imageCopyAsked = _imageMenu.Token;
+        if (_sourceMode || !_editorReady || !_imageCopyAsks.Ask(_imageMenu)) return;
         _ = RunEditorAsync($"window.MDM.copyImage({_imageMenu.Token})");
         RefocusEditor();
     }

@@ -22,7 +22,7 @@ import { settleDocument } from './settle.js';
 import { linkAt } from './link-at.js';
 import { readHeads, readFull, planDroppedRead, postAnswer, postWithFiles } from './file-drop.js';
 import { ceilingFrom, refusalMessage } from './picture-paste.js';
-import { canCopy, copyPicture, postCopy } from './image-copy.js';
+import { canCopy, copyPicture, postCopy, remember, pictureFor } from './image-copy.js';
 import { NodeSelection, Selection } from '@milkdown/kit/prose/state';
 import { createEditor } from './editor-factory.js';
 import {
@@ -151,11 +151,7 @@ function spellAt(view, clientX, clientY) {
   }
 }
 
-// Copy image (image-copy.js): the picture the last image menu was for, and the token it
-// was handed. The host asks for the copy with that token, so a click on a menu never
-// copies another picture than the one it was opened on.
-let menuImage = null;
-let menuToken = 0;
+// Copy image (image-copy.js): the picture ceiling and the document host's origin.
 let pictureCeiling = null;   // the host's (MDM.create's options), as for a paste
 let docOrigin = null;        // the document host's origin, while a document folder is set (setDocBase)
 
@@ -173,10 +169,9 @@ function requestContextMenu(view, clientX, clientY, img) {
       const pos = view.posAtDOM(img, 0);
       view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
     } catch (_) { /* edge */ }
-    menuImage = img;
     postToHost({
       type: 'contextmenu', menu: 'image', x: clientX, y: clientY, link, ...imageInfo(img),
-      copyToken: ++menuToken, canCopy: canCopy(img, location.origin, docOrigin),
+      copyToken: remember(img), canCopy: canCopy(img, location.origin, docOrigin),
     });
     return;
   }
@@ -809,8 +804,7 @@ const MDM = {
   // answer as an imageCopy message (ExecuteScriptAsync doesn't await a promise). A token
   // that isn't the newest menu's copies nothing and is answered all the same.
   copyImage(token) {
-    const img = token === menuToken ? menuImage : null;
-    return copyPicture(img, token, { pageOrigin: location.origin, docOrigin, ceiling: pictureCeiling })
+    return copyPicture(pictureFor(token), token, { pageOrigin: location.origin, docOrigin, ceiling: pictureCeiling })
       .then((message) => postCopy(postToHost, message));
   },
 

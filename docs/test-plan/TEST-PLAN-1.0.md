@@ -575,13 +575,15 @@ Areas: [LIN](#lin--line-numbers-go-to-line-and-the-status-bar-10) line numbers �
 
 Open `copy-image.md` from your working copy of the documents, so the `copy-image` folder sits beside it. The document describes each picture. Paint's status bar shows a pasted picture's size in pixels.
 
-#### IMG-01 An embedded PNG and a linked PNG paste into Paint and Word at their own size
+#### IMG-01 An embedded PNG and a linked PNG paste into Paint and Word at their own size, and back into the document
 - **Change:** Added: "Right-clicking a picture now offers Copy image" · **Documents:** `copy-image.md`, cases 1, 3 and 10 · **Settings:** formatted view, editable
 1. Right-click the picture in case 1. Choose **Copy image**.
 2. Open Paint and press Ctrl+V. Then open Word, or WordPad, and press Ctrl+V.
 3. Repeat steps 1 and 2 for case 3, a linked PNG, and case 10, case 1's picture shown at twice its size.
-- **Expected:** In step 1 the menu shows **Resize…**, **Copy image** and nothing greyed out. Each paste is the blue picture with the white band and the orange square, 160 × 80 pixels, case 10's too. The status bar says nothing.
-- **Type:** Both. Automated: `image-copy.test.mjs` "embedded and linked pictures that have loaded are offered Copy image; remote ones never are", "an embedded picture is drawn as shown, at its draw size, and handed over as PNG with the menu's token", "a linked picture on the document host is loaded again with CORS and that copy is drawn, so the canvas stays readable" and "a raster picture is drawn at its natural size, whatever size it is shown at"; `ImageCopyTests.APngFromTheEditorGoesOnTheClipboardAsItsOwnBytesAndAsABitmap` and `DocumentPicturesAreServedWithTheCorsHeaderCopyImageReadsThemThrough`. Human: the menu, WebView2's canvas and the real clipboard.
+4. Copy case 1 again. Click in the empty paragraph at the end of the document and press Ctrl+V. Switch to the Markdown source view, put the caret on an empty line and press Ctrl+V. Undo both pastes.
+5. Leave `copy-image.md` open. In Paint, open `copy-image\opaque.png` from your working copy, crop it to its left half and save it. Don't reopen the document. Right-click case 3 ▸ **Copy image** and paste into Paint. Then run step 1.2's copy again, to get the whole picture back.
+- **Expected:** In step 1 the menu shows **Resize…**, **Copy image** and nothing greyed out. Each paste in steps 2 and 3 is the blue picture with the white band and the orange square, 160 × 80 pixels, case 10's too. In step 4 each paste inserts the same picture at 160 × 80 pixels, in the source view as an `![](data:image/png;base64,…)` line. In step 5 the paste is the cropped picture, 80 × 80 pixels, the file as it is now, even though the document may still show the whole one. The status bar says nothing.
+- **Type:** Both. Automated: `image-copy.test.mjs` "embedded and linked pictures that have loaded are offered Copy image; remote ones never are", "an embedded picture is drawn as shown, at its draw size, and handed over as PNG with the menu's token", "a linked picture on the document host is loaded again with CORS and that copy is drawn, so the canvas stays readable", "a reloaded picture is drawn at the reload's own size, and the canvas limits are checked on it", "a right-click's token names its picture until the next right-click; no other token names one" and "a raster picture is drawn at its natural size, whatever size it is shown at"; `ImageCopyTests.APngFromTheEditorGoesOnTheClipboardAsItsOwnBytesAndAsABitmap` and `DocumentPicturesAreServedWithTheCorsHeaderCopyImageReadsThemThrough`. Human: the menu, WebView2's canvas and cache, and the real clipboard.
 
 #### IMG-02 A transparent PNG keeps its transparency where the program reads PNG, and is white, not black, where it doesn't
 - **Change:** Added: "Right-clicking a picture now offers Copy image" · **Documents:** `copy-image.md`, cases 2 and 4 · **Settings:** formatted view
@@ -604,7 +606,7 @@ Open `copy-image.md` from your working copy of the documents, so the `copy-image
 3. Right-click case 9, the broken picture, and do the same.
 4. Paste into Notepad.
 - **Expected:** In steps 2 and 3, **Copy image** is greyed out and **Resize…** isn't. Clicking it does nothing. Step 4 pastes the text from step 1.
-- **Type:** Both. Automated: `image-copy.test.mjs` "embedded and linked pictures that have loaded are offered Copy image; remote ones never are" and "a picture still loading, one that failed to load, or one gone from the document is not offered Copy image"; `ImageCopyTests.TheMenuOffersCopyImageOnlyWhenTheEditorSaysThePictureCanBeCopied`. Human: the WPF menu.
+- **Type:** Both. Automated: `image-copy.test.mjs` "embedded and linked pictures that have loaded are offered Copy image; remote ones never are" and "a picture still loading, one that failed to load, or one gone from the document is not offered Copy image"; `ImageCopyTests.TheMenuOffersCopyImageOnlyWhenTheEditorSaysThePictureCanBeCopied` and `CopyImageShowsOnAPictureMenuOnlyAndIsEnabledOnlyWhenThePictureCanBeCopied`. Human: the WPF menu.
 
 #### IMG-05 Copy image in Help and in a read-only window, on a picture only
 - **Change:** Added: "Right-clicking a picture now offers Copy image" · **Documents:** the Help window, `copy-image.md`, case 1 · **Settings:** Edit ▸ Read Only for step 3
@@ -614,10 +616,11 @@ Open `copy-image.md` from your working copy of the documents, so the `copy-image
 - **Expected:** In steps 1 and 3 the menu is the text menu with **Copy image** after **Copy**, and the paste is the picture. In step 2 the menu has no **Copy image**.
 - **Type:** Human. The read-only menu is XAML and window code with no test.
 
-#### IMG-06 An animated GIF copies its first frame
-- **Change:** Added: "Right-clicking a picture now offers Copy image" · **Documents:** `copy-image.md`, case 7 · **Settings:** formatted view
-1. Wait until case 7 shows blue, then right-click it ▸ **Copy image**, and paste into Paint.
-- **Expected:** The paste is red, the first frame, 64 × 64 pixels. Help's *Known limits* says so. If it is blue, note it: Chromium then draws the frame on screen, and Help and image-copy.js are wrong.
+#### IMG-06 An animated GIF copies its first frame, embedded or linked
+- **Change:** Added: "Right-clicking a picture now offers Copy image" · **Documents:** `copy-image.md`, cases 7 and 11 · **Settings:** formatted view
+1. Wait until case 7, a linked GIF, shows blue, then right-click it ▸ **Copy image**, and paste into Paint.
+2. Do the same for case 11, the same GIF embedded in the document.
+- **Expected:** Both pastes are red, the first frame, 64 × 64 pixels. Help's *Known limits* says so. If either is blue, note which: Chromium then draws the frame on screen for that kind of picture, and Help and image-copy.js are wrong.
 - **Type:** Human. Measured in headless Edge 155, not in WebView2.
 
 #### IMG-07 A locked clipboard gives a status note, not a crash
@@ -627,10 +630,13 @@ Open `copy-image.md` from your working copy of the documents, so the `copy-image
 - **Expected:** After about a second, the status bar says "The image wasn't copied: another program is using the clipboard. Try again." No error box appears, and the app keeps running.
 - **Type:** Both. Automated: `ImageCopyTests.AClipboardAnotherProgramHoldsIsANoteNotACrash`. Human: the real clipboard.
 
-#### IMG-08 A picture too large to copy is refused with a note, and the clipboard keeps what it had
-- **Change:** Added: "Right-clicking a picture now offers Copy image" · **Documents:** none · **Settings:** none
-- **Expected:** A picture wider or taller than 32,767 pixels, or more than 16,384 × 16,384 in all, isn't drawn; one over 64 MB as a PNG isn't handed over; anything that can't be loaded, drawn or read is refused too. Each gives its note and writes nothing to the clipboard.
-- **Type:** Automated (Claude). `image-copy.test.mjs` "the canvas limits: a side up to 32767 pixels and an area up to 16384 squared, as HELP states them", "past the canvas limits nothing is drawn and the size is reported", "a PNG past the picture ceiling is refused; exactly the ceiling goes", "every failure on the way is a refusal the host can word, never a throw or a hang" and "a PNG the bridge refuses is followed by a small refusal, so the host always hears back"; `ImageCopyTests.APngPastThePictureCeilingIsRefusedAndTheClipboardIsLeftAlone`, `ADrawingTooLargeForTheCanvasIsRefusedWithItsSize`, `AnythingTheHostCannotReadIsANoteNotACrash` and `HelpStatesTheCeilingCopyImageApplies`.
+#### IMG-08 A picture too large to copy is refused with a note; a big one keeps the window responsive, and text copied meanwhile wins
+- **Change:** Added: "Right-clicking a picture now offers Copy image" · **Documents:** a copy of `copy-image.md` with two pictures of your own beside it, `big.png`, a PNG of about 60 MB (a large photo saved as PNG), and `photo.jpg`, a 12-megapixel photo, and the lines `![big](big.png)` and `![photo](photo.jpg)` added at its end · **Settings:** formatted view
+1. Right-click the photo ▸ **Copy image**. While it is copied, drag the window and open the File menu. Paste into Paint.
+2. Right-click the big PNG ▸ **Copy image**, and do the same. Then paste into Word.
+3. Right-click the big PNG ▸ **Copy image**, and straight away select a word in Notepad and press Ctrl+C. Wait ten seconds, then paste into Notepad.
+- **Expected:** In steps 1 and 2 the window keeps responding while the picture is copied: it moves, and its menu opens. Step 1 pastes the photo at its own size. Step 2 pastes the big picture into Word, or the status bar says "The image wasn't copied: as a PNG it is over 64 MB." and the clipboard keeps what it had. A picture over 50 megapixels goes as a PNG only, so Paint may paste nothing for it. Step 3 pastes the word, not the picture. From the automated part: a picture wider or taller than 32,767 pixels, or more than 16,384 × 16,384 in all, isn't drawn; one over 64 MB as a PNG isn't handed over; anything that can't be loaded, drawn or read is refused too. Each gives its note and writes nothing to the clipboard.
+- **Type:** Both. Automated: `image-copy.test.mjs` "the canvas limits: a side up to 32767 pixels and an area up to 16384 squared, as HELP states them", "past the canvas limits nothing is drawn and the size is reported", "a reloaded picture is drawn at the reload's own size, and the canvas limits are checked on it", "a PNG past the picture ceiling is refused; exactly the ceiling goes", "every failure on the way is a refusal the host can word, never a throw or a hang" and "a PNG the bridge refuses is followed by a small refusal, so the host always hears back"; `ImageCopyTests.APngPastThePictureCeilingIsRefusedAndTheClipboardIsLeftAlone`, `ADrawingTooLargeForTheCanvasIsRefusedWithItsSize`, `AnythingTheHostCannotReadIsANoteNotACrash`, `APictureOverTheBitmapCapIsCopiedAsAPngAlone`, `OnlyTheAnswerToTheNewestAskWritesOnceAndOnlyIfNothingElseWroteToTheClipboardMeanwhile` and `HelpStatesTheCeilingCopyImageApplies`. Human: how responsive the window stays, and the race with a real copy, which no test times.
 
 ### WEB — Opening web links
 

@@ -61,6 +61,47 @@ public class ImageCopyTests
     }
 
     [Fact]
+    public void CopyImageShowsOnAPictureMenuOnlyAndIsEnabledOnlyWhenThePictureCanBeCopied()
+    {
+        Assert.Equal((Visibility.Visible, true), ImageCopy.MenuItem("image", (3, true)));
+        Assert.Equal((Visibility.Visible, false), ImageCopy.MenuItem("image", (3, false)));
+        Assert.Equal((Visibility.Collapsed, false), ImageCopy.MenuItem("text", (3, true)));   // a read-only window's menu, off a picture
+        Assert.Equal((Visibility.Collapsed, false), ImageCopy.MenuItem("table", (3, true)));
+    }
+
+    [Fact]
+    public void OnlyTheAnswerToTheNewestAskWritesOnceAndOnlyIfNothingElseWroteToTheClipboardMeanwhile()
+    {
+        uint sequence = 5;   // the clipboard's sequence number, which every write to it moves on
+        var asks = new ImageCopy.Asks(() => sequence);
+        Assert.False(asks.Ask((4, false)));   // a picture that can't be copied asks for nothing
+        Assert.False(asks.TryTake(4));
+        Assert.False(asks.Ask((0, true)));
+        Assert.True(asks.Ask((7, true)));
+        Assert.True(asks.Ask((8, true)));     // a second Copy image before the first answer
+        Assert.False(asks.TryTake(7));        // the first answer, late: dropped
+        Assert.True(asks.TryTake(8));
+        Assert.False(asks.TryTake(8));        // the same answer again writes nothing
+        Assert.False(asks.TryTake(0));
+        Assert.True(asks.Ask((9, true)));
+        sequence++;                           // something else was copied while the picture was drawn
+        Assert.False(asks.TryTake(9));
+    }
+
+    [Fact]
+    public void APictureOverTheBitmapCapIsCopiedAsAPngAlone()
+    {
+        var png = Png(3, 1, 2, 3, 255, 4, 5, 6, 255, 7, 8, 9, 255);
+        var (_, within) = Put(ImageCopy.Read(Message(1, png), maxBitmapPixels: 3));
+        Assert.True(within!.GetDataPresent(DataFormats.Bitmap));
+        var (note, over) = Put(ImageCopy.Read(Message(1, png), maxBitmapPixels: 2));
+        Assert.Null(note);
+        Assert.Equal(png, ((MemoryStream)over!.GetData(ImagePaste.PngFormat)!).ToArray());
+        Assert.False(over.GetDataPresent(DataFormats.Bitmap));
+        Assert.Equal(50_000_000, ImageCopy.MaxBitmapPixels);
+    }
+
+    [Fact]
     public void APngFromTheEditorGoesOnTheClipboardAsItsOwnBytesAndAsABitmap()
     {
         var png = Png(2, 255, 0, 0, 255, 0, 255, 0, 255);
@@ -153,6 +194,7 @@ public class ImageCopyTests
         // HELP's Known limits states the number; this ties it to the constant the note is built from.
         var help = Regex.Replace(RepoSources.Read("HELP.md"), @"\s+", " ");
         Assert.Contains($"would be over **{PictureLimit.MaxBytes / (1024 * 1024)} MB** as a PNG", help, StringComparison.Ordinal);
+        Assert.Contains($"more than **{ImageCopy.MaxBitmapPixels / 1_000_000} megapixels** is copied as a PNG only", help, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -163,5 +205,7 @@ public class ImageCopyTests
         Assert.Equal("Content-Type: image/svg+xml\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-cache",
             DocAsset.ResponseHeaders(".svg"));
         Assert.StartsWith("Content-Type: application/octet-stream\r\n", DocAsset.ResponseHeaders(".exe"));
+        // The reload's own query (mdm-copy=<token>) is no part of the file it asks for.
+        Assert.Equal(@"C:\docs\img\x.png", DocAsset.ResolveWithinRoot(@"C:\docs", "https://mdm-doc.invalid/img/x.png?mdm-copy=3"));
     }
 }

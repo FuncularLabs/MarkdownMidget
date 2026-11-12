@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  canCopy, pictureKind, drawSize, fitsCanvas, copyPicture, postCopy, MAX_SIDE, MAX_AREA,
+  canCopy, pictureKind, drawSize, fitsCanvas, copyPicture, postCopy, remember, pictureFor, MAX_SIDE, MAX_AREA,
 } from '../src/image-copy.js';
 
 const PAGE = 'https://markdownmidget.invalid';
@@ -38,7 +38,7 @@ const reader = () => ({
 
 const options = (log, blob = { size: 10, payload: 'UE5H' }, over = {}) => ({
   pageOrigin: PAGE, docOrigin: DOC, ceiling: 1000, makeCanvas: fakeCanvas(blob, log), makeReader: reader,
-  loadImage: (src) => { log.loaded = src; return Promise.resolve({ fresh: src }); }, ...over,
+  loadImage: (src) => { log.loaded = src; return Promise.resolve({ fresh: src, naturalWidth: 120, naturalHeight: 60 }); }, ...over,
 });
 
 test('embedded and linked pictures that have loaded are offered Copy image; remote ones never are', () => {
@@ -100,9 +100,37 @@ test('an embedded picture is drawn as shown, at its draw size, and handed over a
 test('a linked picture on the document host is loaded again with CORS and that copy is drawn, so the canvas stays readable', async () => {
   const log = {};
   const message = await copyPicture(img(`${DOC}/images/x.png`), 3, options(log));
-  assert.equal(log.loaded, `${DOC}/images/x.png`);
-  assert.deepEqual(log.drawn.args[0], { fresh: `${DOC}/images/x.png` });
+  assert.equal(log.loaded, `${DOC}/images/x.png?mdm-copy=3`);   // a URL of its own: Blink reuses a repeat CORS load without asking the host
+  assert.deepEqual(log.drawn.args[0], { fresh: `${DOC}/images/x.png?mdm-copy=3`, naturalWidth: 120, naturalHeight: 60 });
   assert.equal(message.png, 'UE5H');
+});
+
+test('a reloaded picture is drawn at the reload\'s own size, and the canvas limits are checked on it', async () => {
+  const reload = (naturalWidth, naturalHeight) => ({ loadImage: (src) => Promise.resolve({ src, naturalWidth, naturalHeight }) });
+  const log = {};
+  await copyPicture(img(`${DOC}/x.png`), 4, options(log, undefined, reload(80, 40)));   // the file was cropped since it was shown
+  assert.deepEqual(log.canvas, { width: 80, height: 40 });
+  assert.deepEqual(log.drawn.args.slice(1), [0, 0, 80, 40]);
+  const big = {};
+  assert.deepEqual(await copyPicture(img(`${DOC}/x.png`), 4, options(big, undefined, reload(40000, 30))),
+    { type: 'imageCopy', token: 4, refused: 'canvas', width: 40000, height: 30 });
+  assert.equal(big.canvas, undefined);
+  // The default-box rule still takes the size shown: an SVG with no size of its own.
+  const svg = {};
+  await copyPicture(img(`${DOC}/a.svg`, { naturalWidth: 300, naturalHeight: 150, width: 640, height: 320 }), 4, options(svg, undefined, reload(300, 150)));
+  assert.deepEqual(svg.canvas, { width: 640, height: 320 });
+  assert.deepEqual(await copyPicture(img(`${DOC}/x.png`), 4, options({}, undefined, reload(0, 0))), { type: 'imageCopy', token: 4, refused: 'unreadable' });
+});
+
+test('a right-click\'s token names its picture until the next right-click; no other token names one', () => {
+  const [a, b] = [img(PNG_URI), img(SVG_URI)];
+  const first = remember(a);
+  assert.equal(pictureFor(first), a);
+  const second = remember(b);
+  assert.notEqual(second, first);
+  assert.equal(pictureFor(second), b);
+  assert.equal(pictureFor(first), null);
+  assert.equal(pictureFor(0), null);
 });
 
 test('past the canvas limits nothing is drawn and the size is reported', async () => {

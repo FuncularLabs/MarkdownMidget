@@ -100,9 +100,12 @@ or drop your selection.
   ready to paste into Paint, Word or another document: as a PNG, which keeps any
   transparency, and as a plain bitmap for programs that don't read PNG, where
   transparent parts come out white. It works on embedded pictures and on picture
-  files beside the document, SVG included (an SVG with no size of its own is copied
-  at the size it is shown), in the formatted view and Help. It is greyed out for a
-  picture from the web and for one that hasn't loaded (see
+  files beside the document, SVG included, in the formatted view and Help. A picture
+  file is copied as it is on disk now, even if it has changed since the document
+  showed it. An SVG with no size of its own is copied at the size it is shown, and so
+  is one whose own size is 300 pixels wide and at most 150 high, or 150 high and at
+  most 300 wide: the editor can't tell those from an SVG with no size. It is greyed out
+  for a picture from the web and for one that hasn't loaded (see
   [Known limits](#known-limits)).
 - **Underline** has no markdown equivalent, so it is stored as inline `<u>…</u>`.
 
@@ -1084,7 +1087,10 @@ into and what to do instead.
   GIF copies its first frame. A picture that would be over **64 MB** as a PNG, or
   that is too large to draw (wider or taller than 32,767 pixels, or more than
   16,384 × 16,384 pixels in all), isn't copied, and the status bar says so; the
-  clipboard keeps what it had.
+  clipboard keeps what it had. A picture of more than **50 megapixels** is copied as a
+  PNG only, without the plain bitmap, so a program that doesn't read PNG has nothing
+  to paste. If you copy something else while a large picture is still being copied,
+  what you copied stays on the clipboard and the picture isn't put there.
 - **The already-open guard is a convenience, not a lock.** Opening a file another
   window has brings that window forward; if it can't be brought forward, the file
   opens read-only here with a note saying where it is open. Two cases fall
