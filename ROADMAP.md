@@ -46,7 +46,8 @@ with the prerelease flag dropped. Done in 1.0.1-beta1:
 
 What is still open, for a later release, includes
 [Diagram width](#diagram-width--needs-a-decision),
-[Easier JSON editing](#easier-json-editing--needs-definition), #13 (a theme needs a
+[Easier JSON editing](#easier-json-editing--needs-definition),
+[SVG fences drawn as pictures](#svg-fences-drawn-as-pictures--proposed), #13 (a theme needs a
 specificity hack to override the app's `!important` rules), #14 (the contrast sweep
 over the six older palettes), a change in **Edit ▸ Settings** reaching only the
 window it was made in and windows opened after it, the three items still open under
@@ -177,6 +178,21 @@ under 1.0.0-rc3.
   let mermaid's inline value win) against filling the width as now; either way it
   changes how every existing diagram looks, so it wants its own change and its own
   before-and-after check.
+
+### SVG fences drawn as pictures — proposed
+
+- **A ```` ```svg ```` fence should show the picture its code draws.** Today a
+  ```` ```svg ```` or ```` ```xml ```` fence is drawn as highlighted code; only
+  ```` ```mermaid ```` renders as a picture (`editor-src/src/mermaid.js`). Proposed: draw
+  an `svg` fence as a picture under the block, modelled on mermaid.js, with the code
+  hidden until the caret enters it. The picture is an
+  `<img src="data:image/svg+xml;base64,…">`, not the SVG put into the page, so no script
+  in it runs, nothing is fetched, its `<style>` can't restyle the page, and two diagrams'
+  ids can't collide. Rough size: 100–150 lines of JS, plus CSS and tests. Not started;
+  raised 2026-11-12.
+
+  The catch: GitHub still shows the code. The portable route stays a separate `.svg`
+  file next to the document, referenced as `![alt](images/x.svg)`.
 
 ### Cursor and selection colours — theme variables
 
