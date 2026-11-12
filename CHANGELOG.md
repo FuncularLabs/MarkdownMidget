@@ -9,6 +9,10 @@ testing before the stable release of the same number.
 
 ## [Unreleased]
 
+### Added
+
+- **Right-clicking a picture now offers Copy image**: it copies the picture at its own size, as a PNG that keeps transparency and as a plain bitmap for programs that don't read PNG, so it pastes into Paint, Word and the like. It works on pictures embedded in the document and on picture files beside it, SVG included, in the formatted view and in Help; pictures from the web aren't covered, and the item is greyed out for them and for a picture that hasn't loaded.
+
 ## [1.0.3] - 2026-10-14
 
 1.0.2 plus the one change below, to the built-in file picker's left pane.

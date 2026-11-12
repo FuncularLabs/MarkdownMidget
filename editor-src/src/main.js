@@ -22,6 +22,7 @@ import { settleDocument } from './settle.js';
 import { linkAt } from './link-at.js';
 import { readHeads, readFull, planDroppedRead, postAnswer, postWithFiles } from './file-drop.js';
 import { ceilingFrom, refusalMessage } from './picture-paste.js';
+import { canCopy, copyPicture, postCopy } from './image-copy.js';
 import { NodeSelection, Selection } from '@milkdown/kit/prose/state';
 import { createEditor } from './editor-factory.js';
 import {
@@ -120,7 +121,7 @@ function postHistory() {
 // Editor context menus are native (WPF) in the host. Here we detect what was
 // right-clicked (or where the Menu/Shift+F10 key fired) and ask the host to show
 // the appropriate menu at that point. The host calls back via MDM.tableCmd /
-// MDM.setImageSize / the Edit clipboard commands.
+// MDM.setImageSize / MDM.copyImage / the Edit clipboard commands.
 
 function imageInfo(img) {
   const natW = img.naturalWidth || img.width || 0;
@@ -150,6 +151,14 @@ function spellAt(view, clientX, clientY) {
   }
 }
 
+// Copy image (image-copy.js): the picture the last image menu was for, and the token it
+// was handed. The host asks for the copy with that token, so a click on a menu never
+// copies another picture than the one it was opened on.
+let menuImage = null;
+let menuToken = 0;
+let pictureCeiling = null;   // the host's (MDM.create's options), as for a paste
+let docOrigin = null;        // the document host's origin, while a document folder is set (setDocBase)
+
 function requestContextMenu(view, clientX, clientY, img) {
   // Spelling info rides along with WHATEVER menu the click warrants — it must not
   // pick the menu. Letting a misspelling win outright cost the table its
@@ -164,7 +173,11 @@ function requestContextMenu(view, clientX, clientY, img) {
       const pos = view.posAtDOM(img, 0);
       view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
     } catch (_) { /* edge */ }
-    postToHost({ type: 'contextmenu', menu: 'image', x: clientX, y: clientY, link, ...imageInfo(img) });
+    menuImage = img;
+    postToHost({
+      type: 'contextmenu', menu: 'image', x: clientX, y: clientY, link, ...imageInfo(img),
+      copyToken: ++menuToken, canCopy: canCopy(img, location.origin, docOrigin),
+    });
     return;
   }
   if (focusTableCell(view, clientX, clientY)) {
@@ -497,6 +510,7 @@ const MDM = {
   async create(initialMarkdown, options) {
     const root = document.getElementById('app');
     beginLoad();
+    pictureCeiling = ceilingFrom(options);
     editor = await createEditor({
       root,
       initialMarkdown,
@@ -511,7 +525,7 @@ const MDM = {
       // to a paste — the one route a picture takes that the host never sees
       // (picture-paste.js). A refusal is reported so the host can say why nothing
       // went in, in the words its other routes use.
-      maxPictureBytes: ceilingFrom(options),
+      maxPictureBytes: pictureCeiling,
       onPictureRefused: (size) => postToHost(refusalMessage(size)),
     });
 
@@ -645,6 +659,7 @@ const MDM = {
   // saving is unaffected. Pass null to clear (untitled / no folder context).
   setDocBase(url) {
     let base = document.querySelector('head > base');
+    try { docOrigin = url ? new URL(url).origin : null; } catch (_) { docOrigin = null; }
     if (url) {
       if (!base) { base = document.createElement('base'); document.head.appendChild(base); }
       base.setAttribute('href', url);
@@ -789,6 +804,15 @@ const MDM = {
   findReplaceAll(replacement, literal) { return fReplaceAll(editorView, replacement || '', !!literal); },
   findCaptureScope() { return fCaptureScope(editorView); },
   findSelectionText(limit) { return fSelectionText(editorView, limit); },   // Find what from the selection
+
+  // Copy image: draw the picture the image menu with this token was for, and post the
+  // answer as an imageCopy message (ExecuteScriptAsync doesn't await a promise). A token
+  // that isn't the newest menu's copies nothing and is answered all the same.
+  copyImage(token) {
+    const img = token === menuToken ? menuImage : null;
+    return copyPicture(img, token, { pageOrigin: location.origin, docOrigin, ceiling: pictureCeiling })
+      .then((message) => postCopy(postToHost, message));
+  },
 
   // Apply width/height (px) to the currently selected image node.
   setImageSize(width, height) {

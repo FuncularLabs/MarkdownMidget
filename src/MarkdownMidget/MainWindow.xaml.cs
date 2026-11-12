@@ -121,6 +121,8 @@ public partial class MainWindow : Window
     private bool _readOnly;
     private bool _closed;            // closed/no-document state — shows ClosedSplash
     private (int curW, int curH, int natW, int natH) _imgResize;
+    private (int Token, bool CanCopy) _imageMenu;   // Copy image, from the image menu's message (ImageCopy.MenuState)
+    private int _imageCopyAsked;                     // the token of the newest Copy image asked for
     private readonly DispatcherTimer _dirtyTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
     private FindDialog? _findDialog;
@@ -562,6 +564,7 @@ public partial class MainWindow : Window
                     {
                         int Get(string k) => d.RootElement.TryGetProperty(k, out var v) ? v.GetInt32() : 0;
                         _imgResize = (Get("curW"), Get("curH"), Get("natW"), Get("natH"));
+                        _imageMenu = ImageCopy.MenuState(d.RootElement);
                     }
                     // A right-click on a misspelled word carries its range + text, on
                     // whatever menu the click warranted — spelling rides along, it
@@ -628,7 +631,20 @@ public partial class MainWindow : Window
                 }
                 break;
             case LinkOpening.RefusedMessageType: FlashStatus(LinkOpening.RefusedNote); break;
+            case ImageCopy.MessageType:   // the editor's answer to Copy image: decoded off the UI thread, then put on the clipboard
+                {
+                    var json = e.WebMessageAsJson;
+                    Dispatcher.BeginInvoke(async () => await CompleteImageCopyAsync(json));
+                }
+                break;
         }
+    }
+
+    private async Task CompleteImageCopyAsync(string json)
+    {
+        var answer = await Task.Run(() => ImageCopy.Read(json));
+        if (answer.Token == 0 || answer.Token != _imageCopyAsked) return;   // not asked for, or a later Copy image was asked for while this one was read
+        if (ImageCopy.Put(answer, data => Clipboard.SetDataObject(data, copy: true)) is { } note) FlashStatus(note);
     }
 
     private void ShowImageResizeDialog(int curW, int curH, int natW, int natH)
@@ -682,7 +698,19 @@ public partial class MainWindow : Window
         }
         if (cm.Items.OfType<MenuItem>().FirstOrDefault(m => (m.Tag as string) == "copyLink") is { } copyLink)   // shown on a link only
             (copyLink.Visibility, copyLink.CommandParameter) = (string.IsNullOrEmpty(link) ? Visibility.Collapsed : Visibility.Visible, link);
+        if (cm.Items.OfType<MenuItem>().FirstOrDefault(m => (m.Tag as string) == "copyImage") is { } copyImage)   // on a picture only, read-only too
+            (copyImage.Visibility, copyImage.IsEnabled) = (menu == "image" ? Visibility.Visible : Visibility.Collapsed, menu == "image" && _imageMenu.CanCopy);
         ShowMenuOverEditor(cm, x, y);
+    }
+
+    /// <summary>Copy image: asks the editor to draw the right-clicked picture; its answer comes back as an
+    /// <see cref="ImageCopy.MessageType"/> message, and only the answer to this, the newest ask, is used.</summary>
+    private void CopyImage_Click(object sender, RoutedEventArgs e)
+    {
+        if (_sourceMode || !_editorReady || !_imageMenu.CanCopy) return;
+        _imageCopyAsked = _imageMenu.Token;
+        _ = RunEditorAsync($"window.MDM.copyImage({_imageMenu.Token})");
+        RefocusEditor();
     }
 
     private void CopyLink_Click(object sender, RoutedEventArgs e) => CopyLink((sender as MenuItem)?.CommandParameter as string);
@@ -1768,9 +1796,7 @@ public partial class MainWindow : Window
             }
 
             var ms = new MemoryStream(File.ReadAllBytes(full));
-            var headers = $"Content-Type: {DocAsset.ContentTypeFor(Path.GetExtension(full))}\r\n" +
-                          "Access-Control-Allow-Origin: *\r\nCache-Control: no-cache";
-            e.Response = _webEnvironment?.CreateWebResourceResponse(ms, 200, "OK", headers);
+            e.Response = _webEnvironment?.CreateWebResourceResponse(ms, 200, "OK", DocAsset.ResponseHeaders(Path.GetExtension(full)));
         }
         catch
         {

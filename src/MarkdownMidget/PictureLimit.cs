@@ -28,6 +28,10 @@ namespace MarkdownMidget;
 ///
 /// Only PICTURES are capped. A dropped markdown or text file is opened, and
 /// File ▸ Open has never capped what it opens.
+///
+/// Copy image applies the same ceiling on the way out: a picture over it as a PNG
+/// isn't copied (<see cref="ImageCopy"/>, and the editor's image-copy.js, which is
+/// handed the same number).
 /// </summary>
 internal static class PictureLimit
 {
@@ -62,7 +66,7 @@ internal static class PictureLimit
 
     /// <summary>
     /// The options the host hands <c>MDM.create</c>: this ceiling, for the editor's
-    /// paste guard (editor-src/src/picture-paste.js). A paste into the formatted
+    /// paste guard (editor-src/src/picture-paste.js) and Copy image. A paste into the formatted
     /// view is Chromium's own and never reaches the host, so the editor applies the
     /// ceiling there — and this is how it gets the host's number rather than one of
     /// its own. Invariant, so no culture can put a separator in it.

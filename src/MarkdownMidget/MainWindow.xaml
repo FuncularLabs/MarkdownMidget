@@ -101,11 +101,15 @@
         </ContextMenu>
         <ContextMenu x:Key="ImageContextMenu" Opened="ContextMenu_Opened">
             <MenuItem Header="_Resize…" Click="ImageResize_Click" />
+            <MenuItem Header="Copy _image" Tag="copyImage" Click="CopyImage_Click" />
             <MenuItem Header="Copy _Link" Tag="copyLink" Click="CopyLink_Click" Visibility="Collapsed" />
         </ContextMenu>
         <ContextMenu x:Key="TextContextMenu" Opened="ContextMenu_Opened">
             <MenuItem Header="Cu_t" Click="Cut_Click" />
             <MenuItem Header="_Copy" Click="Copy_Click" />
+            <!-- A read-only window (Help too) shows this menu for a picture: Copy image is
+                 revealed there, as on the image menu. -->
+            <MenuItem Header="Copy _image" Tag="copyImage" Click="CopyImage_Click" Visibility="Collapsed" />
             <MenuItem Header="Copy _Link" Tag="copyLink" Click="CopyLink_Click" Visibility="Collapsed" />
             <MenuItem Header="_Paste" Click="Paste_Click" />
             <Separator />

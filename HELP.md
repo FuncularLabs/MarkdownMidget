@@ -96,6 +96,14 @@ or drop your selection.
   **Right-click a picture ▸ Resize…** to
   scale it (the aspect ratio stays locked to the original); a resized picture is
   stored as inline HTML `<img …>` so the size persists.
+  **Right-click a picture ▸ Copy image** copies it to the clipboard at its own size,
+  ready to paste into Paint, Word or another document: as a PNG, which keeps any
+  transparency, and as a plain bitmap for programs that don't read PNG, where
+  transparent parts come out white. It works on embedded pictures and on picture
+  files beside the document, SVG included (an SVG with no size of its own is copied
+  at the size it is shown), in the formatted view and Help. It is greyed out for a
+  picture from the web and for one that hasn't loaded (see
+  [Known limits](#known-limits)).
 - **Underline** has no markdown equivalent, so it is stored as inline `<u>…</u>`.
 
 ## Tables
@@ -1071,6 +1079,12 @@ into and what to do instead.
   has no name, "Too large to insert (over 64 MB): pasted picture". The limit is
   on a picture on its own: one that arrives inside copied text or HTML goes in
   with that text, as text always does.
+- **Copy image copies pictures in the document or beside it, not from the web.** A
+  picture from the web isn't copied; save it from your browser instead. An animated
+  GIF copies its first frame. A picture that would be over **64 MB** as a PNG, or
+  that is too large to draw (wider or taller than 32,767 pixels, or more than
+  16,384 × 16,384 pixels in all), isn't copied, and the status bar says so; the
+  clipboard keeps what it had.
 - **The already-open guard is a convenience, not a lock.** Opening a file another
   window has brings that window forward; if it can't be brought forward, the file
   opens read-only here with a note saying where it is open. Two cases fall
