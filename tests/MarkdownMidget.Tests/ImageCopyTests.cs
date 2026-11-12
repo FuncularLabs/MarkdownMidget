@@ -98,7 +98,7 @@ public class ImageCopyTests
         Assert.Null(note);
         Assert.Equal(png, ((MemoryStream)over!.GetData(ImagePaste.PngFormat)!).ToArray());
         Assert.False(over.GetDataPresent(DataFormats.Bitmap));
-        Assert.Equal(50_000_000, ImageCopy.MaxBitmapPixels);
+        Assert.Equal(25_000_000, ImageCopy.MaxBitmapPixels);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class ImageCopyTests
         var over = ImageCopy.Read(Message(2, png), ceiling: png.Length - 1);
         Assert.Equal((2, ImageCopy.TooLargeNote), (over.Token, over.Note));
         Assert.Equal((ImageCopy.TooLargeNote, null), Put(over));
-        Assert.Equal("The image wasn't copied: as a PNG it is over 64 MB.", ImageCopy.TooLargeNote);
+        Assert.Equal("The picture wasn't copied: as a PNG it is over 64 MB.", ImageCopy.TooLargeNote);
         // The editor's own refusal at the same ceiling says the same.
         Assert.Equal(ImageCopy.TooLargeNote, ImageCopy.Read("{\"token\":2,\"refused\":\"tooLarge\"}").Note);
     }
@@ -156,7 +156,7 @@ public class ImageCopyTests
     public void ADrawingTooLargeForTheCanvasIsRefusedWithItsSize()
     {
         var answer = ImageCopy.Read("{\"type\":\"imageCopy\",\"token\":6,\"refused\":\"canvas\",\"width\":40000,\"height\":30}");
-        Assert.Equal("The image wasn't copied: at 40000 × 30 pixels it is too large to draw.", answer.Note);
+        Assert.Equal("The picture wasn't copied: at 40000 × 30 pixels it is too large to draw.", answer.Note);
         Assert.Equal((answer.Note, null), Put(answer));
     }
 
@@ -181,7 +181,7 @@ public class ImageCopyTests
     {
         var answer = ImageCopy.Read(Message(1, Png(1, 1, 2, 3, 255)));
         // CLIPBRD_E_CANT_OPEN, after WPF's own ten tries 100 ms apart.
-        Assert.Equal("The image wasn't copied: another program is using the clipboard. Try again.",
+        Assert.Equal("The picture wasn't copied: another program is using the clipboard. Try again.",
             ImageCopy.Put(answer, _ => throw new COMException("in use", unchecked((int)0x800401D0))));
         Assert.Equal(ImageCopy.UnreadableNote, ImageCopy.Put(answer, _ => throw new OutOfMemoryException()));
         // An answer carrying a note writes nothing, whatever else it carries.

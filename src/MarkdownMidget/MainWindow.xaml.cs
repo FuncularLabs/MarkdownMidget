@@ -121,8 +121,8 @@ public partial class MainWindow : Window
     private bool _readOnly;
     private bool _closed;            // closed/no-document state — shows ClosedSplash
     private (int curW, int curH, int natW, int natH) _imgResize;
-    private (int Token, bool CanCopy) _imageMenu;   // Copy image, from the image menu's message (ImageCopy.MenuState)
-    private readonly ImageCopy.Asks _imageCopyAsks = new(ImageCopy.ClipboardSequence);   // which Copy image answer may write
+    private (int Token, bool CanCopy) _imageMenu;   // Copy Picture, from the image menu's message (ImageCopy.MenuState)
+    private readonly ImageCopy.Asks _imageCopyAsks = new(ImageCopy.ClipboardSequence);   // which Copy Picture answer may write
     private readonly DispatcherTimer _dirtyTimer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
     private FindDialog? _findDialog;
@@ -469,7 +469,7 @@ public partial class MainWindow : Window
         string type, json;
         try
         {
-            json = e.WebMessageAsJson;   // read once here; Copy image's answer, which can be tens of megabytes, uses this copy
+            json = e.WebMessageAsJson;   // read once here; Copy Picture's answer, which can be tens of megabytes, uses this copy
             using var doc = JsonDocument.Parse(json);
             type = doc.RootElement.GetProperty("type").GetString() ?? "";
         }
@@ -632,7 +632,7 @@ public partial class MainWindow : Window
                 }
                 break;
             case LinkOpening.RefusedMessageType: FlashStatus(LinkOpening.RefusedNote); break;
-            case ImageCopy.MessageType:   // the editor's answer to Copy image: decoded off the UI thread, then put on the clipboard
+            case ImageCopy.MessageType:   // the editor's answer to Copy Picture: decoded off the UI thread, then put on the clipboard
                 Dispatcher.BeginInvoke(async () => await CompleteImageCopyAsync(json));
                 break;
         }
@@ -701,7 +701,7 @@ public partial class MainWindow : Window
         ShowMenuOverEditor(cm, x, y);
     }
 
-    /// <summary>Copy image: asks the editor to draw the right-clicked picture; its answer comes back as an
+    /// <summary>Copy Picture: asks the editor to draw the right-clicked picture; its answer comes back as an
     /// <see cref="ImageCopy.MessageType"/> message, and <see cref="ImageCopy.Asks"/> decides whether it is used.</summary>
     private void CopyImage_Click(object sender, RoutedEventArgs e)
     {

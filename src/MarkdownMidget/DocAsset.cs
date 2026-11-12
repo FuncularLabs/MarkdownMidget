@@ -72,7 +72,7 @@ internal static class DocAsset
 
     /// <summary>
     /// The headers a served document file is answered with: its type, no caching, and
-    /// <c>Access-Control-Allow-Origin</c>, without which Copy image can't read a linked
+    /// <c>Access-Control-Allow-Origin</c>, without which Copy Picture can't read a linked
     /// picture: it loads the picture again with CORS to draw it on a canvas it can read
     /// back (editor-src/src/image-copy.js). Only this WebView reaches the host.
     /// </summary>

@@ -74,7 +74,7 @@ Every tagged push builds on GitHub Actions and attaches the exe automatically
   insert/delete/select column, row, or table; styled with a dark header and
   alternating rows.
 - **Pictures** embedded as data URIs (travel with the file), with an aspect-locked
-  **Resize** dialog; right-click ▸ **Copy image** puts one on the clipboard.
+  **Resize** dialog; right-click ▸ **Copy Picture** puts one on the clipboard.
 - **Links** rendered like a browser, with the URL as a hover tooltip; Ctrl+click
   opens a web link once you confirm, and right-click ▸ **Copy Link** copies it.
 - **Fenced code blocks** with syntax highlighting (C#, JavaScript, TypeScript,

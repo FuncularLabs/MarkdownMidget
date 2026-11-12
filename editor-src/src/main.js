@@ -151,7 +151,7 @@ function spellAt(view, clientX, clientY) {
   }
 }
 
-// Copy image (image-copy.js): the picture ceiling and the document host's origin.
+// Copy Picture (image-copy.js): the picture ceiling and the document host's origin.
 let pictureCeiling = null;   // the host's (MDM.create's options), as for a paste
 let docOrigin = null;        // the document host's origin, while a document folder is set (setDocBase)
 
@@ -800,7 +800,7 @@ const MDM = {
   findCaptureScope() { return fCaptureScope(editorView); },
   findSelectionText(limit) { return fSelectionText(editorView, limit); },   // Find what from the selection
 
-  // Copy image: draw the picture the image menu with this token was for, and post the
+  // Copy Picture: draw the picture the image menu with this token was for, and post the
   // answer as an imageCopy message (ExecuteScriptAsync doesn't await a promise). A token
   // that isn't the newest menu's copies nothing and is answered all the same.
   copyImage(token) {

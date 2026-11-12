@@ -10,7 +10,7 @@ using MarkdownMidget.Source;
 namespace MarkdownMidget;
 
 /// <summary>
-/// Copy image, on a picture's right-click menu in the formatted view: the host's half.
+/// Copy Picture, on a picture's right-click menu in the formatted view: the host's half.
 /// The editor draws the picture to a canvas and posts its PNG (editor-src/src/image-copy.js);
 /// this turns that into clipboard data, a "PNG" stream that keeps transparency and, up
 /// to <see cref="MaxBitmapPixels"/>, a standard bitmap for programs that don't read PNG,
@@ -23,11 +23,11 @@ internal static class ImageCopy
     public const string MessageType = "imageCopy";
 
     public static string TooLargeNote { get; } = string.Create(CultureInfo.InvariantCulture,
-        $"The image wasn't copied: as a PNG it is over {PictureLimit.MaxBytes / (1024 * 1024)} MB.");
+        $"The picture wasn't copied: as a PNG it is over {PictureLimit.MaxBytes / (1024 * 1024)} MB.");
 
-    public const string UnreadableNote = "The image wasn't copied: it couldn't be read.";
+    public const string UnreadableNote = "The picture wasn't copied: it couldn't be read.";
 
-    private const string BusyNote = "The image wasn't copied: another program is using the clipboard. Try again.";
+    private const string BusyNote = "The picture wasn't copied: another program is using the clipboard. Try again.";
 
     /// <summary>What the editor's answer came to: the PNG and the bitmap made from it (none
     /// over <see cref="MaxBitmapPixels"/>), or the note to show instead. <see cref="Token"/>
@@ -35,7 +35,7 @@ internal static class ImageCopy
     /// longer waits for.</summary>
     public sealed record Answer(int Token, byte[]? Png, BitmapSource? Bitmap, string? Note);
 
-    /// <summary>What the image menu's message says about Copy image: the token to ask for it
+    /// <summary>What the image menu's message says about Copy Picture: the token to ask for it
     /// with, and whether the picture can be copied. Enabled only by a real <c>true</c>.</summary>
     public static (int Token, bool CanCopy) MenuState(JsonElement message)
     {
@@ -43,14 +43,14 @@ internal static class ImageCopy
         return (token, token != 0 && message.TryGetProperty("canCopy", out var c) && c.ValueKind == JsonValueKind.True);
     }
 
-    /// <summary>The Copy image item on the menu a right-click opened: shown on a picture's
+    /// <summary>The Copy Picture item on the menu a right-click opened: shown on a picture's
     /// menu only (the image menu, or a read-only window's text menu), and enabled only
     /// when the editor said the picture can be copied.</summary>
     public static (Visibility Visibility, bool Enabled) MenuItem(string menu, (int Token, bool CanCopy) state) =>
         menu == "image" ? (Visibility.Visible, state.CanCopy) : (Visibility.Collapsed, false);
 
     /// <summary>
-    /// A window's Copy image asks. Only the answer to the newest ask is put on the
+    /// A window's Copy Picture asks. Only the answer to the newest ask is put on the
     /// clipboard, once, and only when nothing else wrote to the clipboard while the
     /// picture was drawn (text copied meanwhile is not overwritten). The clipboard's
     /// sequence number comes from <paramref name="clipboardSequence"/>:
@@ -89,7 +89,7 @@ internal static class ImageCopy
     /// <summary>The largest picture, in pixels, also put on the clipboard as a bitmap. A
     /// bigger one goes as its PNG alone: as a bitmap it is gigabytes on its way to the
     /// clipboard, decoded, drawn over white and rendered on the UI thread.</summary>
-    public const long MaxBitmapPixels = 50_000_000;
+    public const long MaxBitmapPixels = 25_000_000;
 
     /// <summary>
     /// Read the editor's answer: decode the PNG and make the bitmap. Heavy for a large
@@ -129,7 +129,7 @@ internal static class ImageCopy
         {
             "tooLarge" => TooLargeNote,
             "canvas" => string.Create(CultureInfo.InvariantCulture,
-                $"The image wasn't copied: at {Get("width")} × {Get("height")} pixels it is too large to draw."),
+                $"The picture wasn't copied: at {Get("width")} × {Get("height")} pixels it is too large to draw."),
             _ => UnreadableNote,
         };
     }

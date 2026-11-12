@@ -1,4 +1,4 @@
-# Copy image tests
+# Copy Picture tests
 
 For TEST-PLAN-1.0.md, area IMG. Eleven cases. Open this file in the formatted view, from
 the folder it sits in: cases 3 to 7 and 9 are files in `copy-image/` beside it. The

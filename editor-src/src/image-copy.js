@@ -1,6 +1,6 @@
-// Copy image, on a picture's right-click menu: the picture drawn to a canvas and
+// Copy Picture, on a picture's right-click menu: the picture drawn to a canvas and
 // handed to the host as PNG bytes, which the host puts on the clipboard as a PNG and,
-// up to 50 megapixels, a bitmap (ImageCopy.cs). Drawing it is what makes every format
+// up to 25 megapixels, a bitmap (ImageCopy.cs). Drawing it is what makes every format
 // the view can show, SVG included, come out as one PNG.
 //
 // A canvas a cross-origin picture was drawn on can't be read back (toBlob throws
@@ -43,7 +43,7 @@ export function pictureKind(src, pageOrigin, docOrigin) {
   return origin !== null && (origin === pageOrigin || (!!docOrigin && origin === docOrigin)) ? 'linked' : 'remote';
 }
 
-/** Whether Copy image is offered for `img`: embedded or linked, loaded, and still in the document. */
+/** Whether Copy Picture is offered for `img`: embedded or linked, loaded, and still in the document. */
 export function canCopy(img, pageOrigin, docOrigin) {
   return !!img && img.isConnected !== false && img.complete === true && img.naturalWidth > 0
     && pictureKind(srcOf(img), pageOrigin, docOrigin) !== 'remote';
