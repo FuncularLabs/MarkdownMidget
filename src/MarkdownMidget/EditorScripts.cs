@@ -38,6 +38,12 @@ internal static class EditorScripts
     /// <summary><c>MDM.paintedAfterFrame</c>: <paramref name="load"/>'s <c>painted</c> once the editor's next frame is on screen, which a hidden page does not draw.</summary>
     public static string PaintedAfterFrame(int load) => $"window.MDM.paintedAfterFrame({load})";
 
+    /// <summary><c>MDM.selectionForSource</c>, asked on the way to the source view: the selection as places in the markdown just read (<see cref="ViewSelection"/>).</summary>
+    public const string SelectionForSource = "JSON.stringify(window.MDM.selectionForSource())";
+
+    /// <summary><c>MDM.selectFromSource</c>, once the formatted view shows the source view's text: <paramref name="places"/>, <see cref="ViewSelection.ForEditor"/>'s JSON, as an object.</summary>
+    public static string SelectFromSource(string places) => $"window.MDM.selectFromSource({places})";
+
     /// <summary>Whether a <c>painted</c> message is install <paramref name="load"/>'s: an earlier install's, arriving after its wait ran out, is not.</summary>
     public static bool IsPaintedFor(string messageJson, int load) { using var m = JsonDocument.Parse(messageJson); return m.RootElement.TryGetProperty("load", out var l) && l.TryGetInt32(out var n) && n == load; }
 }

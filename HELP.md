@@ -14,6 +14,15 @@ window) — close it whenever you like and your work is untouched.
 
 Both views drive the same document; switching syncs your edits across.
 
+Switching also keeps your selection: the same text is selected in the view you switch to, or the
+cursor goes to the same place, and the view scrolls to it. In the Markdown source view the
+selection sits inside the symbols around the text, such as the `**` of bold or the brackets of a
+link. Going back, an end of the selection that sits on symbols alone (`**`, a link's address, a
+heading's `##`) moves to the nearest text, so a selection of nothing but symbols becomes a cursor.
+A selection in a table becomes a cursor at the start of its row, and a selected picture, rule or
+diagram a cursor on its line. For a document the editor can't number the lines of (Go to Line
+says so), switching puts the cursor at the top, as it always did.
+
 The status bar shows the cursor's line and column (`Ln 400, Col 50`), and **Edit ▸
 Go to Line…** (**Ctrl+G**) jumps to a line. Lines are lines of the markdown in both
 views. In the formatted view, Col counts the characters of text before the cursor on

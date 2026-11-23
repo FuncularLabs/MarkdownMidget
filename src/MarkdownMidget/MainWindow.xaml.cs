@@ -1200,6 +1200,7 @@ public partial class MainWindow : Window
         var started = Stopwatch.GetTimestamp();   // a switch this slow leaves this document's line numbers and spell check off (LargeDocument)
         string? landed = null;   // switching to the formatted view: the editor's answer, which the dirty check below reuses
         long busy = 0;   // switching to the formatted view: this switch's number for its busy indicator (SwitchBusy)
+        string? carried = null;   // the selection the switch keeps (ViewSelection): the editor's places, or the box's for it
 
         if (on)
         {
@@ -1226,12 +1227,21 @@ public partial class MainWindow : Window
             // formatted view HAS changed the document, `latest` is the only copy of
             // that work and is what arrives.
             switching = TimingLog.Lap("toSource", "getMarkdown", switching);
+            try { carried = await RunEditorAsync(EditorScripts.SelectionForSource); }   // numbered by the read just made: nothing serialised
+            catch { carried = null; }   // a WebView2 that has died: the switch goes on as it always did
+            switching = TimingLog.Lap("toSource", "selection", switching);
             await TakePendingBaselineAsync(current: latest);   // untouched since its load, what was just read is the baseline
             SourceBox.Text = SourceText.For(latest, _cleanMarkdown, _diskBaseline);
             TimingLog.Lap("toSource", "sourceBox.set", switching);
             Web.Visibility = Visibility.Collapsed;
             SourceBox.Visibility = Visibility.Visible;
             SourceBox.Focus();
+            if (ViewSelection.FromEditor(carried, SourceBox.Text) is { } kept)   // only on the text the editor numbered, checked against what the box shows
+            {
+                SourceBox.Select(kept.Start, kept.Length);
+                SourceBox.UpdateLayout();   // shown a moment ago: measured, so the scroll lands
+                SourceBox.ScrollToLine(SourceBox.GetLineIndexFromCharacterIndex(kept.Start + kept.Length));
+            }
         }
         else
         {
@@ -1247,6 +1257,7 @@ public partial class MainWindow : Window
             // by then the question "did the user change anything" can no longer be
             // asked of the box.
             var wasUnmodified = IsUnmodifiedText(SourceBox.Text);
+            carried = ViewSelection.ForEditor(SourceBox.Text, SourceBox.SelectionStart, SourceBox.SelectionLength, SourceBox.CaretIndex);   // in the text the editor is numbered by next
             // What it returns IS the editor's own answer, read straight after the set:
             // asking again here serialised the whole document a second time for the
             // same fact. (TryGetDocumentMarkdownAsync is not that answer either way —
@@ -1287,7 +1298,7 @@ public partial class MainWindow : Window
         SyncViewToggles();
         StatusMode.Text = on ? "Markdown source" : "WYSIWYG";
         if (on) ShowCaret(SourceBox.CaretLineColumn());
-        else _ = RunEditorAsync("window.MDM.reportSelection()");   // its Ln/Col, now the view is this one
+        else _ = RunEditorAsync(EditorScripts.SelectFromSource(carried!));   // the box's selection, and its Ln/Col, now the view is this one
 
         // Word wrap applies to the source view only.
         UpdateWrapToggleUi();

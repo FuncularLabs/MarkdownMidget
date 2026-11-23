@@ -91,7 +91,7 @@ For the WEB tests, a **link replay** takes each link's address as the editor sto
 
 ## 3. Tests
 
-Areas: [LIN](#lin--line-numbers-go-to-line-and-the-status-bar-10) line numbers · [VIEW](#view--view-pair-and-opening-card) view pair · [FND](#fnd--find-and-replace-shortcuts) Find and Replace · [TIP](#tip--toolbar-tooltips) toolbar tooltips · [THM](#thm--light-and-dark-mode-themes) themes · [PRN](#prn--printing-with-a-theme) printing · [MRK](#mrk--formatting-marks) formatting marks · [ANC](#anc--heading-links) heading links · [LNK](#lnk--copy-link) Copy Link · [IMG](#img--copy-picture) Copy Picture · [WEB](#web--opening-web-links) web links · [MENU](#menu--submenu-arrows) submenus · [SPL](#spl--spell-check) spell check · [PERF](#perf--opening-performance) performance · [SWT](#swt--switching-back-to-the-formatted-view) view switch · [FM](#fm--front-matter) front matter · [TBL](#tbl--tables) tables · [BR](#br--inline-line-breaks) line breaks · [LST](#lst--lists-11) lists · [OPN](#opn--opening-in-a-new-window) opening files · [BIG](#big--large-documents) large documents · [SRC](#src--block-level-source-preservation) source preservation · [INST](#inst--install-and-update) install and update · [DLG](#dlg--file-dialogs) file dialogs
+Areas: [LIN](#lin--line-numbers-go-to-line-and-the-status-bar-10) line numbers · [VIEW](#view--view-pair-and-opening-card) view pair · [SEL](#sel--selection-across-the-view-switch) selection across the switch · [FND](#fnd--find-and-replace-shortcuts) Find and Replace · [TIP](#tip--toolbar-tooltips) toolbar tooltips · [THM](#thm--light-and-dark-mode-themes) themes · [PRN](#prn--printing-with-a-theme) printing · [MRK](#mrk--formatting-marks) formatting marks · [ANC](#anc--heading-links) heading links · [LNK](#lnk--copy-link) Copy Link · [IMG](#img--copy-picture) Copy Picture · [WEB](#web--opening-web-links) web links · [MENU](#menu--submenu-arrows) submenus · [SPL](#spl--spell-check) spell check · [PERF](#perf--opening-performance) performance · [SWT](#swt--switching-back-to-the-formatted-view) view switch · [FM](#fm--front-matter) front matter · [TBL](#tbl--tables) tables · [BR](#br--inline-line-breaks) line breaks · [LST](#lst--lists-11) lists · [OPN](#opn--opening-in-a-new-window) opening files · [BIG](#big--large-documents) large documents · [SRC](#src--block-level-source-preservation) source preservation · [INST](#inst--install-and-update) install and update · [DLG](#dlg--file-dialogs) file dialogs
 
 ### LIN — Line numbers, Go to Line and the status bar (#10)
 
@@ -182,6 +182,45 @@ Areas: [LIN](#lin--line-numbers-go-to-line-and-the-status-bar-10) line numbers �
 2. Switch **View ▸ Theme** between a light and a dark theme, then turn on Windows high contrast.
 - **Expected:** A faint rounded box surrounds the two view buttons, with a thin line between them. The icons have the same size and spacing as before, the hover and pressed highlights fill the same area, and the toolbar is at most 2 pixels taller. The box and line stay faint but visible in every colour scheme.
 - **Type:** Both. Automated: `ToolBarToggleTests.AGroupedButtonKeepsTheToolbarTemplateAndSize`. Human: how it looks.
+
+### SEL — Selection across the view switch
+
+Open `view-selection.md` from your working copy of the documents. Each case says what to select. Ctrl+E, **View ▸ Edit Markdown Source** and the toolbar's view pair all switch the same way; each row uses more than one of them.
+
+#### SEL-01 The source view selects the same text, inside bold and inside link text, scrolled into view and ready to type
+- **Change:** Changed: "Switching views now keeps your selection" · **Documents:** `view-selection.md`, cases 1, 2, 4 and 9 · **Settings:** formatted view
+1. Select the bold words in case 1. Press Ctrl+E.
+2. Go back with the formatted-view button. Select the words of the link in case 2. Choose **View ▸ Edit Markdown Source**.
+3. Go back. Click between "hea" and "ding" in case 4, selecting nothing, and press Ctrl+E.
+4. Go back. Select the four bold words in case 9. Scroll to the top without clicking, and press Ctrl+E. Type `x`, then press Ctrl+Z.
+- **Expected:** Step 1 selects `bold words`, inside `**bold words**`. Step 2 selects `the link text`, without the brackets or the address. In step 3 the cursor is between "hea" and "ding" in `## Case 4, a heading`. In step 4 the source view scrolls to case 9 with `these four words here` selected, and `x` replaces them: the source view has the focus.
+- **Type:** Both. Automated: `view-switch.test.mjs` "formatted to source: the characters selected are selected in the markdown, inside the markup around them (AC1)" and "a caret holds both ways (AC3)"; `line-align.test.mjs` "a selection inside markup covers the same characters, inside the markup around them"; `ViewSelectionTests.TheEditorsPlacesBecomeTheSameCharactersInTheTextShown`. Human: the window's part, which no test runs: the selection shown, the scroll and the focus.
+
+#### SEL-02 The formatted view selects the same text; an end on symbols moves to the nearest text
+- **Change:** Changed: "Switching views now keeps your selection" · **Documents:** `view-selection.md`, cases 1, 2, 3, 7 and 9 · **Settings:** Markdown source view
+1. Select `**bold words**` in case 1, stars included. Press Ctrl+E.
+2. Go back. Select just the address in case 2, `https://example.com/the-link-text`. Press Ctrl+E.
+3. Go back. Select `Tom &amp; Jerry` in case 3, and press Ctrl+E. Go back, select `answer = 42` in case 7, and press Ctrl+E.
+4. Go back. Select `these four words here` in case 9. Scroll to the top without clicking, and press Ctrl+E.
+- **Expected:** Step 1 selects "bold words". In step 2 nothing is selected, and the cursor is just after "the link text". Step 3 selects "Tom & Jerry", then `answer = 42` in the code block. In step 4 the formatted view scrolls to case 9 with the four words selected.
+- **Type:** Both. Automated: `view-switch.test.mjs` "source to formatted: the same characters; an end on markup moves to the nearest text; a range that collapses is a caret (AC2)"; `line-align.test.mjs` "a markdown place in markup moves to the nearest rendered place before it; a range on markup alone collapses"; `ViewSelectionTests.TheSourceSelectionGoesToTheEditorAsLinesColumnsAndTheirText`. Human: the selection drawn, and the scroll.
+
+#### SEL-03 Away and back returns the same selection, and edits made before a switch still land on the right text
+- **Change:** Changed: "Switching views now keeps your selection" · **Documents:** `view-selection.md`, cases 5 and 6 · **Settings:** formatted view
+1. Select "italic text" in case 5. Press Ctrl+E three times. Then, in the source view, select `1st place` in case 5 and press Ctrl+E twice.
+2. Press Ctrl+E. In the formatted view, click at the end of the line that starts "For TEST-PLAN-1.0.md", press Enter and type `Added line`. Select "bold" in case 6. Press Ctrl+E.
+3. In the source view, press Ctrl+Home, type `Another line` and press Enter twice. Select `bold` in case 6. Press Ctrl+E.
+4. In the formatted view, click in "cell two" in case 8's table and press Ctrl+E. Then, in the source view, put the cursor in the middle of `cell two` and press Ctrl+E.
+- **Expected:** In step 1 the same text is selected after every switch, in both views. In steps 2 and 3 "bold" in case 6 is selected after the switch, though every line below the edit has moved. In step 4 the source view puts the cursor at the start of the row's line, `| cell one | cell two |`, and the formatted view puts it at the start of "cell one", the row's first cell.
+- **Type:** Both. Automated: `view-switch.test.mjs` "switching away and back with no edit and no movement returns the same selection (AC4)", "edits made before the switch map by the numbering of the text the source view shows (AC5)" and "best effort: a table cell, a rule and a picture are a caret at their line; code and front matter map exactly (AC7)"; `ViewSelectionTests.EverySourceSelectionComesBackFromTheEditorsAnswerAsItWas`. Human: the window's part of each switch.
+
+#### SEL-04 A large document keeps the selection without slowing the switch
+- **Change:** Changed: "Switching views now keeps your selection" · **Documents:** `large-600kb.md` · **Settings:** formatted view, the timing log on (section 1.3)
+1. Open the document. Line numbers are off, as in BIG-01. Scroll about halfway down and select a few words of a paragraph. Press Ctrl+E.
+2. Select a few words of another paragraph near the end. Press Ctrl+E.
+3. Open `%TEMP%\MarkdownMidget-timing.log`.
+- **Expected:** Steps 1 and 2 keep the selection as SEL-01 and SEL-02 do: turning line numbers off only hides the margin. Neither switch feels slower than before. In the log, each `toSource selection` line is a small part of the switch, far shorter than the `toSource getMarkdown` line before it. From the automated part: a document the editor can't number the lines of switches as it always did, with the cursor at the top; no hand step covers that.
+- **Type:** Both. Automated: `view-switch.test.mjs` "with no numbering of the document, or a line that reads differently, the switch falls back (AC6)"; `ViewSelectionTests.AnAnswerForAnotherTextOrNoAnswerLeavesTheSwitchAsItWas`; `line-align.test.mjs` "a rendered character the markdown does not hold is passed over, and a long line stays linear". Human: timing on a real document.
 
 ### FND — Find and Replace shortcuts
 
@@ -633,7 +672,7 @@ Open `copy-image.md` from your working copy of the documents, so the `copy-image
 #### IMG-08 A picture too large to copy is refused with a note; a big one keeps the window responsive, and text copied meanwhile wins
 - **Change:** Added: "Right-clicking a picture now offers Copy Picture" · **Documents:** a copy of `copy-image.md` with two pictures of your own beside it, `big.png`, a PNG of about 60 MB (a large photo saved as PNG), and `photo.jpg`, a 12-megapixel photo, and the lines `![big](big.png)` and `![photo](photo.jpg)` added at its end · **Settings:** formatted view
 1. Right-click the photo ▸ **Copy Picture**. While it is copied, drag the window and open the File menu. Paste into Paint.
-2. Right-click the big PNG ▸ **Copy Picture**, and do the same. Then paste into Word.
+2. Right-click the big PNG ▸ **Copy Picture**, and do the same. Then paste into Word. Paint may paste nothing here: a picture over 25 megapixels goes on the clipboard as its PNG alone, without the plain bitmap Paint reads.
 3. Right-click the big PNG ▸ **Copy Picture**, and straight away select a word in Notepad and press Ctrl+C. Wait ten seconds, then paste into Notepad.
 - **Expected:** In steps 1 and 2 the window keeps responding while the picture is copied: it moves, and its menu opens. Step 1 pastes the photo at its own size. Step 2 pastes the big picture into Word, or the status bar says "The picture wasn't copied: as a PNG it is over 64 MB." and the clipboard keeps what it had. Step 3 pastes the word, not the picture. From the automated part: a picture wider or taller than 32,767 pixels, or more than 16,384 × 16,384 in all, isn't drawn; one over 64 MB as a PNG isn't handed over; anything that can't be loaded, drawn or read is refused too. Each gives its note and writes nothing to the clipboard. A picture over 25 megapixels goes as its PNG alone, without the plain bitmap: the automated test covers that, not a hand step.
 - **Type:** Both. Automated: `image-copy.test.mjs` "the canvas limits: a side up to 32767 pixels and an area up to 16384 squared, as HELP states them", "past the canvas limits nothing is drawn and the size is reported", "a reloaded picture is drawn at the reload's own size, and the canvas limits are checked on it", "a PNG past the picture ceiling is refused; exactly the ceiling goes", "every failure on the way is a refusal the host can word, never a throw or a hang" and "a PNG the bridge refuses is followed by a small refusal, so the host always hears back"; `ImageCopyTests.APngPastThePictureCeilingIsRefusedAndTheClipboardIsLeftAlone`, `ADrawingTooLargeForTheCanvasIsRefusedWithItsSize`, `AnythingTheHostCannotReadIsANoteNotACrash`, `APictureOverTheBitmapCapIsCopiedAsAPngAlone`, `OnlyTheAnswerToTheNewestAskWritesOnceAndOnlyIfNothingElseWroteToTheClipboardMeanwhile` and `HelpStatesTheCeilingCopyImageApplies`. Human: how responsive the window stays, and the race with a real copy, which no test times.
@@ -2414,6 +2453,10 @@ IMG-01 to IMG-08 only: Paul's human results, reported 2026-11-23. Build 1914 is 
 | VIEW-01 | | | |
 | VIEW-02 | | | |
 | VIEW-03 | | | |
+| SEL-01 | | | |
+| SEL-02 | | | |
+| SEL-03 | | | |
+| SEL-04 | | | |
 | FND-01 | | | |
 | FND-02 | | | |
 | FND-03 | | | |

@@ -27,6 +27,7 @@ import { NodeSelection, Selection } from '@milkdown/kit/prose/state';
 import { createEditor } from './editor-factory.js';
 import {
   beginLoad, endLoad, forgetLoad, markdownWithLines, settledMarkdown, changedSinceLoad, ensureLines, lineStatus, lineTarget, pinLine, showLineNumbers,
+  sourcePlaces, sourceSelection,
 } from './line-map.js';
 
 import {
@@ -575,6 +576,18 @@ const MDM = {
   lineBaseSaved() { forgetLoad(); this.getMarkdown(); },
   reportSelection() { if (editorView) postSelectionState(editorView.state); },
   setLineNumbers(on) { showLineNumbers(on); },   // View ▸ Line Numbers (#10)
+
+  // The view switch keeps the selection (line-map.js): read straight after the getMarkdown on the way to the source view, which
+  // numbers what it returns, so nothing is serialised here; and handed back once the formatted view is showing the source view's text.
+  selectionForSource() { try { return editorView ? sourcePlaces(editorView.state) : null; } catch (_) { return null; } },
+  selectFromSource(places) {
+    if (!editorView) return;
+    try {
+      const sel = sourceSelection(editorView.state.doc, places);
+      if (sel) editorView.dispatch(editorView.state.tr.setSelection(sel).scrollIntoView());
+    } catch (_) { /* a place it can't take: the selection stays where the install left it */ }
+    postSelectionState(editorView.state);   // its Ln/Col, now the view is this one
+  },
 
   /**
    * Phase two of a file drop: the full bytes of the files the host's plan chose.

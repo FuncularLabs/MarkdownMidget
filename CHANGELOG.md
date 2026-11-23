@@ -13,6 +13,10 @@ testing before the stable release of the same number.
 
 - **Right-clicking a picture now offers Copy Picture**: it copies the picture at its own size, or an SVG without one at the size it is shown, as a PNG that keeps transparency and as a plain bitmap for programs that don't read PNG, so it pastes into Paint, Word and the like. It works on pictures embedded in the document and on picture files beside it, in the formatted view and in Help; pictures from the web aren't covered, and the item is greyed out for them and for a picture that hasn't loaded.
 
+### Changed
+
+- **Switching views now keeps your selection**: Ctrl+E, **View ▸ Edit Markdown Source** and the toolbar's view buttons select the same text in the view you switch to, or put the cursor in the same place, and scroll it into view. In the Markdown source view the selection sits inside the symbols around the text, such as the `**` of bold or the brackets of a link. Going back, an end of the selection that sits on symbols alone, such as a link's address, moves to the nearest text, so a selection of nothing but symbols becomes a cursor. A selection in a table becomes a cursor at the start of its row, and a selected picture, rule or diagram becomes a cursor on its line. Before, the cursor went to the start of the document every time you switched.
+
 ## [1.0.3] - 2026-10-14
 
 1.0.2 plus the one change below, to the built-in file picker's left pane.

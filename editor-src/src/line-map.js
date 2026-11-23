@@ -14,12 +14,14 @@
 // move lines (anything but typing inside one text block, or typing a line break) leaves
 // the blocks from where it happened on without numbers until that read (staleFrom).
 // Go to Line reaches every line: one with no place of its own reads as itself where the caret went, until it moves or is saved (pinLine).
+// The view switch carries the selection by the same numbering, which keeps the text it numbers (sourcePlaces, sourceSelection).
 import { $prose, $remark } from '@milkdown/kit/utils';
 import { InitReady, remarkPluginsCtx } from '@milkdown/kit/core';
-import { Plugin, PluginKey, Selection } from '@milkdown/kit/prose/state';
+import { AllSelection, NodeSelection, Plugin, PluginKey, Selection, TextSelection } from '@milkdown/kit/prose/state';
 import { ReplaceStep, AddMarkStep, RemoveMarkStep } from '@milkdown/kit/prose/transform';
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import { baseFrom, render } from './source-keep.js';
+import { lineText, toMarkdown, toRendered } from './line-align.js';
 
 // The mdast blocks that hold blocks, and the ProseMirror block each mdast block becomes.
 const CONTAINERS = new Set(['root', 'blockquote', 'list', 'listItem', 'footnoteDefinition']);
@@ -33,7 +35,7 @@ const segmenter = new Intl.Segmenter();
 let recording = null;   // blocks recorded while the serialiser runs
 let capturing = false;  // a document is being loaded, and
 let captured = null;    // the blocks its parse found
-let current = null;     // { doc, entries: [{ pos, type, line, skip }], lines }: the numbering in force
+let current = null;     // { doc, entries: [{ pos, type, line, skip }], lines, text }: the numbering in force, and the text it numbers
 let staleFrom = null;   // blocks starting here or later may have moved since it was built
 let gutter = false;     // View ▸ Line Numbers: numbers in the margin (gutterNumbers)
 let gutterView = null;  // the view they are drawn in
@@ -111,7 +113,7 @@ export function beginLoad() { capturing = true; captured = null; definitions = n
 
 /** The document is installed: number it by the text it was loaded from. */
 export function endLoad(doc, text) {
-  settled = doc; capturing = false; staleFrom = null; pin = null; out = null; current = pair(doc, captured, linesIn(text));
+  settled = doc; capturing = false; staleFrom = null; pin = null; out = null; current = pair(doc, captured, text);
   baseline = current && baseFrom(doc, text, captured, definitions);
   if (gutter) redraw();
 }
@@ -125,8 +127,9 @@ const redraw = () => gutterView?.dispatch(gutterView.state.tr);
 /** A save has made the file the saved markdown, the last read: number by that from the next read, and keep blocks from it (MDM.lineBaseSaved). */
 export function forgetLoad() { if (out) baseline = out.tops ? out : null; out = null; current = null; pin = null; }
 
-function pair(doc, records, lines) {
+function pair(doc, records, text) {
   if (!records) return null;
+  const lines = linesIn(text);
   const entries = [];
   let ok = true;
   const walk = (node, start) => node.forEach((child, offset) => {
@@ -136,7 +139,7 @@ function pair(doc, records, lines) {
     if (PM_CONTAINERS.has(type)) walk(child, start + offset + 1);
   });
   walk(doc, 0);
-  return ok && entries.length >= records.length ? { doc, entries, lines } : null;
+  return ok && entries.length >= records.length ? { doc, entries, lines, text } : null;
 }
 
 // The same blocks at the same positions on the same lines: the margin drawn from one is the margin drawn from the other.
@@ -151,7 +154,7 @@ export function markdownWithLines(doc, serialize, parse) {
   const before = current, waiting = staleFrom !== null;
   out = render(doc, recorded(serialize), parse && baseline, parse);
   if (current?.doc === doc) return { markdown: out.markdown, rebuilt: false };
-  current = pair(doc, out.recs, linesIn(out.markdown)); staleFrom = null;
+  current = pair(doc, out.recs, out.markdown); staleFrom = null;
   if (gutter && (waiting || !sameNumbers(before, current))) redraw();
   return { markdown: out.markdown, rebuilt: true };
 }
@@ -230,24 +233,90 @@ function last(test) {
 export function lineStatus(state) {
   const $head = state.selection.$head;
   if (pin?.doc === state.doc && pin.head === $head.pos) return { line: pin.line, col: 1 };
-  const e = current && last((en) => en.pos <= $head.pos);
-  // The caret's text block, or its table, numbered only by its own entry (a merged-away block's entry maps
+  const at = lineAt($head);
+  return at ? { line: at.line, col: chars(at.text) + 1 } : {};
+}
+
+/** The numbered block `$p` is in, its markdown line there, and the text before `$p` on that line (in a table, on its row); null when unnumbered. */
+function lineAt($p) {
+  const e = current && last((en) => en.pos <= $p.pos);
+  // The text block, or its table, numbered only by its own entry (a merged-away block's entry maps
   // into the block that took its text) and only when no edit since the rebuild could have moved it (staleFrom).
-  let d = $head.depth;
-  if (e?.type === 'table') while (d > 0 && $head.node(d).type.name !== 'table') d--;
-  if (!e || !d || $head.before(d) !== e.pos || $head.before(d) >= (staleFrom ?? Infinity)) return {};
-  let text = $head.parent.isTextblock ? $head.parent.textBetween(0, $head.parentOffset, undefined, leafText) : '';
+  let d = $p.depth;
+  if (e?.type === 'table') while (d > 0 && $p.node(d).type.name !== 'table') d--;
+  if (!e || !d || $p.before(d) !== e.pos || $p.before(d) >= (staleFrom ?? Infinity)) return null;
+  let text = $p.parent.isTextblock ? $p.parent.textBetween(0, $p.parentOffset, undefined, leafText) : '';
   let line = e.line;
   if (e.type === 'table') {   // a table row is a line; the delimiter row follows the header
-    for (let d = $head.depth; d > 0; d--) {
-      if ($head.node(d).type.name.endsWith('_row')) { line += $head.index(d - 1) && $head.index(d - 1) + 1; break; }
+    for (let d = $p.depth; d > 0; d--) {
+      if ($p.node(d).type.name.endsWith('_row')) { line += $p.index(d - 1) && $p.index(d - 1) + 1; break; }
     }
   } else {
     const rows = text.split('\n');   // a break, soft or hard, or a code line
     line += rows.length - 1 + (e.type === 'code_block' ? e.skip : 0);
     text = rows[rows.length - 1];
   }
-  return { line: Math.min(line, current.lines), col: chars(text) + 1 };
+  return { e, line: Math.min(line, current.lines), text };
+}
+
+/** The rest of the line `$p` is on, in its text block: its text and each character's position (an atom's text, a break's or raw HTML's, at the atom's), then the line's end. */
+function restOfLine($p) {
+  let text = '', end = null;
+  const at = [];
+  $p.parent.forEach((child, offset) => {
+    const pos = $p.start() + offset, skip = Math.max(0, $p.pos - pos);
+    if (end !== null || pos + child.nodeSize <= $p.pos) return;
+    const t = child.isText ? child.text.slice(skip) : leafText(child), cut = t.indexOf('\n'), n = cut < 0 ? t.length : cut;
+    for (let i = 0; i < n; i++) at.push(child.isText ? pos + skip + i : pos);
+    text += t.slice(0, n);
+    if (cut >= 0) end = child.isText ? pos + skip + cut : pos;
+  });
+  at.push(end ?? $p.end());
+  return { text, at };
+}
+
+// The view switch (MDM.selectionForSource, MDM.selectFromSource). Each end of a selection is a place in the text the numbering is of:
+// its line, its column there (UTF-16, line-align.js) and that line's text, which the other side checks against the line it shows, so a
+// numbering of another text places nothing where its lines read differently. Best effort, a caret at the nearest numbered place: a table cell (its row's line),
+// a selected node (a rule, a picture, a diagram: its line), and a line with no text of its own (a fence, a blank line: where Go to
+// Line puts it). Code and front matter show their text as written and map exactly; raw HTML maps through its text where it has any.
+
+/** The selection as places in the markdown, with the numbering's line count, for the source view about to show that markdown: null
+ *  unless the numbering is of this very document (the read just made on the way there numbers it), and then the switch is as it was. */
+export function sourcePlaces(state) {
+  const { doc, selection: sel } = state;
+  if (current?.doc !== doc) return null;
+  const caret = sel.empty || !(sel instanceof TextSelection || sel instanceof AllSelection), head = sel instanceof NodeSelection ? sel.from : sel.head;
+  const on = (line, col) => { const text = lineText(current.text, line); return text === null ? null : { line, col, text }; };
+  const place = (pos, side) => {   // side: 1 a range's start, -1 its end, 0 a caret
+    if (caret && pin?.doc === doc && pin.head === pos) return on(pin.line, 0);   // Go to Line's line with no place of its own
+    const e = last((en) => en.pos <= pos);
+    if (e?.pos === pos && !doc.nodeAt(pos)?.isTextblock) return on(e.line, 0);   // a block selected whole: its first line
+    let $p = doc.resolve(pos);
+    if (!$p.parent.inlineContent) $p = Selection.near($p, side < 0 ? -1 : 1).$head;   // between blocks (Select All): the nearest text
+    const l = lineAt($p), md = l && lineText(current.text, l.line);
+    if (md == null) return null;
+    if (l.e.type === 'table') return { line: l.line, col: 0, text: md };
+    return { line: l.line, col: toMarkdown(l.text + restOfLine($p).text, md, l.text.length, side > 0), text: md };
+  };
+  const h = place(head, caret ? 0 : head < sel.anchor ? 1 : -1), a = caret ? h : place(sel.anchor, sel.anchor < head ? 1 : -1);
+  return a || h ? { lines: current.lines, anchor: a ?? h, head: h ?? a } : null;
+}
+
+/** The source view's selection in `doc`, which was loaded from the text that view showed: `places` as the host hands them over
+ *  ({ anchor, head }, each { line, col, text } as sourcePlaces gives them), an end on markup moved to the nearest rendered place
+ *  before it, a range that collapses a caret. An end whose line reads differently in the numbering goes where Go to Line would put
+ *  it. Null with no numbering, and the selection stays where the install left it. */
+export function sourceSelection(doc, places) {
+  if (!current) return null;
+  const place = ({ line, col, text }) => {
+    const pos = lineTarget(doc, line), $p = doc.resolve(pos), l = lineAt($p);
+    if (!l || l.line !== line || l.text || l.e.type === 'table' || !$p.parent.inlineContent || lineText(current.text, line) !== text) return pos;
+    const rest = restOfLine($p);
+    return rest.at[toRendered(rest.text, text, col)];
+  };
+  const anchor = place(places.anchor), head = place(places.head);
+  return anchor === head ? Selection.near(doc.resolve(head)) : TextSelection.between(doc.resolve(anchor), doc.resolve(head));
 }
 
 /** After Go to Line `want`: a line with no place of its own (a blank line, a fence, a rule) reads as itself until the caret or the document moves, or a save or load renumbers it. */
