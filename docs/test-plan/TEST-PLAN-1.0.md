@@ -2385,6 +2385,21 @@ DLG-09 only: Paul's human result from 2026-10-14, and its automated half, run by
 | DLG-08 | | | |
 | DLG-09 | PASS | Claude (2026-10-14); Paul (2026-10-14) | human PASS: Paul reports DLG-09 passed on build 1827 (source 1f49539, 1.0.2+build.1827). auto PASS. All 21 C# tests the plan names pass on source 1f49539: 20 in `PlacesPaneTests` and `ChromePaletteTests.EveryKeyTheWindowsUseIsInBothPalettes`. |
 
+### Build 1914 (1.0.3+build.1914) — 2026-11-23
+
+IMG-01 to IMG-08 only: Paul's human results, reported 2026-11-23. Build 1914 is master 3adc5b1, built locally as 1.0.3+build.1914: v1.0.3 plus Copy Picture, the one entry in `CHANGELOG.md` `[Unreleased]` at that commit. No other result was recorded on this build, and the automated halves were not run again for this entry.
+
+| ID | Result | By | Note |
+|---|---|---|---|
+| IMG-01 | PASS | Paul (2026-11-23) | human PASS: Paul reports IMG-01 passed on build 1914 (source 3adc5b1, 1.0.3+build.1914). |
+| IMG-02 | PASS | Paul (2026-11-23) | human PASS: Paul reports IMG-02 passed on build 1914. |
+| IMG-03 | PASS | Paul (2026-11-23) | human PASS: Paul reports IMG-03 passed on build 1914. |
+| IMG-04 | PASS | Paul (2026-11-23) | human PASS: Paul reports IMG-04 passed on build 1914. |
+| IMG-05 | PASS | Paul (2026-11-23) | human PASS: Paul reports IMG-05 passed on build 1914. |
+| IMG-06 | PASS | Paul (2026-11-23) | human PASS: Paul reports IMG-06 passed on build 1914. |
+| IMG-07 | PASS | Paul (2026-11-23) | human PASS: Paul reports IMG-07 passed on build 1914. |
+| IMG-08 | PASS | Paul (2026-11-23) | human PASS: Paul reports IMG-08 passed on build 1914. |
+
 ### Build ___ (1.0.…+build.N) — date
 
 | ID | Result | By | Note |
