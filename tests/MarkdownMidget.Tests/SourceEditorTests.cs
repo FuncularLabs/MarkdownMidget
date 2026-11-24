@@ -73,6 +73,40 @@ public class SourceEditorTests
         return result;
     }
 
+    // ===== the view switch's selection (F2, round 1: Select then ScrollToLine, the old wiring, leaves this caret out of view both ways) =====
+
+    [Fact]
+    public void SelectAndRevealPutsTheCaretAtTheHeadAndScrollsItIntoViewAcrossAndDown()
+    {
+        var text = "top\n" + new string('x', 3000) + " target";
+        var start = text.IndexOf("target", StringComparison.Ordinal);
+        var (across, caret, from, length) = On(ed =>
+        {
+            ed.SelectAndReveal(start + 6, start);   // right to left: the caret at the head, the start
+            return (CaretInView(ed), ed.CaretIndex, ed.SelectionStart, ed.SelectionLength);
+        }, text, laidOut: true);
+        Assert.True(across, "the word far to the right is scrolled into view");
+        Assert.Equal((start, start, 6), (caret, from, length));
+        var down = On(ed =>
+        {
+            ed.WordWrap = true;
+            ed.SelectAndReveal(start, start + 6);
+            return CaretInView(ed);
+        }, text, laidOut: true);
+        Assert.True(down, "wrapped, the row the word is on is scrolled to, not the line's first row");
+    }
+
+    /// <summary>Whether the caret is inside the viewport, to a pixel, once every scroll asked for has been laid out (a ScrollViewer's
+    /// waits for layout). Scrolled to the end, the caret's bottom is the viewport's, in sums that differ in their last digits.</summary>
+    private static bool CaretInView(SourceEditor ed)
+    {
+        ed.UpdateLayout();
+        var tv = ed.TextArea.TextView;
+        var r = ed.TextArea.Caret.CalculateCaretRectangle();
+        return r.Left >= tv.HorizontalOffset - 1 && r.Right <= tv.HorizontalOffset + tv.ActualWidth + 1
+            && r.Top >= tv.VerticalOffset - 1 && r.Bottom <= tv.VerticalOffset + tv.ActualHeight + 1;
+    }
+
     // ===== 1.1 line / offset mapping =====
 
     [Fact]

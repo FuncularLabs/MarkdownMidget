@@ -21,7 +21,7 @@ import { AllSelection, NodeSelection, Plugin, PluginKey, Selection, TextSelectio
 import { ReplaceStep, AddMarkStep, RemoveMarkStep } from '@milkdown/kit/prose/transform';
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import { baseFrom, render } from './source-keep.js';
-import { lineText, toMarkdown, toRendered } from './line-align.js';
+import { lineHash, lineText, toMarkdown, toRendered } from './line-align.js';
 
 // The mdast blocks that hold blocks, and the ProseMirror block each mdast block becomes.
 const CONTAINERS = new Set(['root', 'blockquote', 'list', 'listItem', 'footnoteDefinition']);
@@ -276,8 +276,9 @@ function restOfLine($p) {
 }
 
 // The view switch (MDM.selectionForSource, MDM.selectFromSource). Each end of a selection is a place in the text the numbering is of:
-// its line, its column there (UTF-16, line-align.js) and that line's text, which the other side checks against the line it shows, so a
-// numbering of another text places nothing where its lines read differently. Best effort, a caret at the nearest numbered place: a table cell (its row's line),
+// its line, its column there (UTF-16, line-align.js) and that line's check (its length and lineHash), never its text, which can be an
+// 85 MB picture. Each side checks a place against the line it holds itself, so a numbering of another text places nothing where its
+// lines read differently. Best effort, a caret at the nearest numbered place: a table cell (its row's line),
 // a selected node (a rule, a picture, a diagram: its line), and a line with no text of its own (a fence, a blank line: where Go to
 // Line puts it). Code and front matter show their text as written and map exactly; raw HTML maps through its text where it has any.
 
@@ -287,7 +288,7 @@ export function sourcePlaces(state) {
   const { doc, selection: sel } = state;
   if (current?.doc !== doc) return null;
   const caret = sel.empty || !(sel instanceof TextSelection || sel instanceof AllSelection), head = sel instanceof NodeSelection ? sel.from : sel.head;
-  const on = (line, col) => { const text = lineText(current.text, line); return text === null ? null : { line, col, text }; };
+  const on = (line, col, md = lineText(current.text, line)) => (md === null ? null : { line, col, len: md.length, hash: lineHash(md) });
   const place = (pos, side) => {   // side: 1 a range's start, -1 its end, 0 a caret
     if (caret && pin?.doc === doc && pin.head === pos) return on(pin.line, 0);   // Go to Line's line with no place of its own
     const e = last((en) => en.pos <= pos);
@@ -296,26 +297,25 @@ export function sourcePlaces(state) {
     if (!$p.parent.inlineContent) $p = Selection.near($p, side < 0 ? -1 : 1).$head;   // between blocks (Select All): the nearest text
     const l = lineAt($p), md = l && lineText(current.text, l.line);
     if (md == null) return null;
-    if (l.e.type === 'table') return { line: l.line, col: 0, text: md };
-    return { line: l.line, col: toMarkdown(l.text + restOfLine($p).text, md, l.text.length, side > 0), text: md };
+    return on(l.line, l.e.type === 'table' ? 0 : toMarkdown(l.text + restOfLine($p).text, md, l.text.length, side > 0), md);
   };
   const h = place(head, caret ? 0 : head < sel.anchor ? 1 : -1), a = caret ? h : place(sel.anchor, sel.anchor < head ? 1 : -1);
   return a || h ? { lines: current.lines, anchor: a ?? h, head: h ?? a } : null;
 }
 
 /** The source view's selection in `doc`, which was loaded from the text that view showed: `places` as the host hands them over
- *  ({ anchor, head }, each { line, col, text } as sourcePlaces gives them), an end on markup moved to the nearest rendered place
+ *  ({ anchor, head }, each { line, col, len, hash } as sourcePlaces gives them), an end on markup moved to the nearest rendered place
  *  before it, a range that collapses a caret. An end whose line reads differently in the numbering goes where Go to Line would put
  *  it. Null with no numbering, and the selection stays where the install left it. */
 export function sourceSelection(doc, places) {
   if (!current) return null;
-  const place = ({ line, col, text }) => {
-    const pos = lineTarget(doc, line), $p = doc.resolve(pos), l = lineAt($p);
-    if (!l || l.line !== line || l.text || l.e.type === 'table' || !$p.parent.inlineContent || lineText(current.text, line) !== text) return pos;
+  const place = ({ line, col, len, hash }) => {
+    const pos = lineTarget(doc, line), $p = doc.resolve(pos), l = lineAt($p), md = lineText(current.text, line);
+    if (!l || l.line !== line || l.text || l.e.type === 'table' || !$p.parent.inlineContent || md?.length !== len || lineHash(md) !== hash) return pos;
     const rest = restOfLine($p);
-    return rest.at[toRendered(rest.text, text, col)];
+    return rest.at[toRendered(rest.text, md, col)];
   };
-  const anchor = place(places.anchor), head = place(places.head);
+  const { anchor: a, head: h } = places, head = place(h), anchor = a.line === h.line && a.col === h.col ? head : place(a);
   return anchor === head ? Selection.near(doc.resolve(head)) : TextSelection.between(doc.resolve(anchor), doc.resolve(head));
 }
 

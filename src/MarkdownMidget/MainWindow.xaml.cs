@@ -1156,11 +1156,11 @@ public partial class MainWindow : Window
 
     private async void ToggleSource_Click(object sender, RoutedEventArgs e)
     {
-        await SetSourceModeAsync(!_sourceMode);
+        await SetSourceModeAsync(!_sourceMode, carry: true);
     }
 
     // The toolbar's view pair: each button asks for its own view, so the one already showing is a no-op.
-    private async void ViewPair_Click(object sender, RoutedEventArgs e) => await SetSourceModeAsync(sender == SourceViewToggle);
+    private async void ViewPair_Click(object sender, RoutedEventArgs e) => await SetSourceModeAsync(sender == SourceViewToggle, carry: true);
 
     /// <summary>The View menu tick and the toolbar's view pair show the view that is showing.</summary>
     private void SyncViewToggles()
@@ -1169,7 +1169,9 @@ public partial class MainWindow : Window
         FormattedViewToggle.IsChecked = !_sourceMode;
     }
 
-    private async Task SetSourceModeAsync(bool on)
+    // carry: a switch the user makes (Ctrl+E, the View menu, the toolbar pair) keeps the selection (ViewSelection); one the window
+    // makes (startup's --source, recovery) leaves it as it always did.
+    private async Task SetSourceModeAsync(bool on, bool carry = false)
     {
         if (on == _sourceMode) { SyncViewToggles(); return; }   // a click on the showing view's button unchecked it
         if (_closed)
@@ -1227,21 +1229,19 @@ public partial class MainWindow : Window
             // formatted view HAS changed the document, `latest` is the only copy of
             // that work and is what arrives.
             switching = TimingLog.Lap("toSource", "getMarkdown", switching);
-            try { carried = await RunEditorAsync(EditorScripts.SelectionForSource); }   // numbered by the read just made: nothing serialised
-            catch { carried = null; }   // a WebView2 that has died: the switch goes on as it always did
+            if (carry)
+                try { carried = await RunEditorAsync(EditorScripts.SelectionForSource); }   // numbered by the read just made: nothing serialised
+                catch { carried = null; }   // a WebView2 that has died: the switch goes on as it always did
             switching = TimingLog.Lap("toSource", "selection", switching);
             await TakePendingBaselineAsync(current: latest);   // untouched since its load, what was just read is the baseline
             SourceBox.Text = SourceText.For(latest, _cleanMarkdown, _diskBaseline);
-            TimingLog.Lap("toSource", "sourceBox.set", switching);
+            switching = TimingLog.Lap("toSource", "sourceBox.set", switching);
             Web.Visibility = Visibility.Collapsed;
             SourceBox.Visibility = Visibility.Visible;
             SourceBox.Focus();
             if (ViewSelection.FromEditor(carried, SourceBox.Text) is { } kept)   // only on the text the editor numbered, checked against what the box shows
-            {
-                SourceBox.Select(kept.Start, kept.Length);
-                SourceBox.UpdateLayout();   // shown a moment ago: measured, so the scroll lands
-                SourceBox.ScrollToLine(SourceBox.GetLineIndexFromCharacterIndex(kept.Start + kept.Length));
-            }
+                SourceBox.SelectAndReveal(kept.Anchor, kept.Head);
+            TimingLog.Lap("toSource", "select", switching);
         }
         else
         {
@@ -1257,7 +1257,8 @@ public partial class MainWindow : Window
             // by then the question "did the user change anything" can no longer be
             // asked of the box.
             var wasUnmodified = IsUnmodifiedText(SourceBox.Text);
-            carried = ViewSelection.ForEditor(SourceBox.Text, SourceBox.SelectionStart, SourceBox.SelectionLength, SourceBox.CaretIndex);   // in the text the editor is numbered by next
+            if (carry) carried = ViewSelection.ForEditor(SourceBox.Text, SourceBox.SelectionStart, SourceBox.SelectionLength, SourceBox.CaretIndex);   // in the text the editor is numbered by next
+            switching = TimingLog.Lap("toFormatted", "selection", switching);
             // What it returns IS the editor's own answer, read straight after the set:
             // asking again here serialised the whole document a second time for the
             // same fact. (TryGetDocumentMarkdownAsync is not that answer either way —
@@ -1298,7 +1299,7 @@ public partial class MainWindow : Window
         SyncViewToggles();
         StatusMode.Text = on ? "Markdown source" : "WYSIWYG";
         if (on) ShowCaret(SourceBox.CaretLineColumn());
-        else _ = RunEditorAsync(EditorScripts.SelectFromSource(carried!));   // the box's selection, and its Ln/Col, now the view is this one
+        else _ = RunEditorAsync(carried is null ? "window.MDM.reportSelection()" : EditorScripts.SelectFromSource(carried));   // the box's selection, and its Ln/Col, now the view is this one
 
         // Word wrap applies to the source view only.
         UpdateWrapToggleUi();

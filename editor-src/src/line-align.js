@@ -1,10 +1,12 @@
 // A line as the formatted view shows it against the markdown line it came from, for the selection the view switch carries
 // (line-map.js sourcePlaces and sourceSelection): which markdown characters each rendered character came from, both ways, in UTF-16
-// offsets. An in-order greedy match: markup (`**`, `[`, a link's address, a list marker, `> `) is whatever it passes over; a `\*`
-// escape or an `&amp;` entity matches the one character it stands for, unless its own characters go on matching, as they do in code,
-// which shows them as written: so code maps exactly. The container markup that leads a line (quote, list and heading markers,
-// indentation) is passed first, as far as the whole line still matches after it, so text that starts with one of its characters
-// (`1. 1st`, `# #tag`, a code line indented inside a list) is not matched inside it.
+// offsets. An in-order greedy match: markup (`**`, `[`, a list marker, `> `) is whatever it passes over; a `\*` escape or an `&amp;`
+// entity matches the one character it stands for, unless its own characters go on matching, as they do in code, which shows them as
+// written: so code maps exactly. A link's or picture's destination, a reference label and a picture's alt text are passed whole, so
+// the text after them never matches inside them (`[API](https://x.com/api)s`), unless that leaves the line matching worse (code that
+// reads as a link, `f[0](x)`). The container markup that leads a line (quote, list and heading markers, indentation) is passed first,
+// as far as the whole line still matches after it, so text that starts with one of its characters (`1. 1st`, `# #tag`, a code line
+// indented inside a list) is not matched inside it.
 
 const LEAD = /^(?:[ \t]*(?:>[ \t]?|[-+*][ \t]+|\d{1,9}[.)][ \t]+|\[[ xX]\][ \t]+))*[ \t]*(?:#{1,6}(?:[ \t]+|$))?/;
 const PUNCT = /^[!-/:-@[-`{-~]$/;   // what a backslash escapes: ASCII punctuation
@@ -32,30 +34,71 @@ function take(rendered, i, md, j) {
   return md[j] === rendered[i] ? 1 : 0;
 }
 
-/** Each rendered character's markdown [from, to) when matching starts at md[s]; one not found sits where the last match ended. A
- *  character not found from an offset is not found from any later one, so it is looked for once: the line stays linear. */
-function greedy(rendered, md, s) {
-  const from = [], to = [], missing = new Map();
-  let k = s, all = true;
-  for (let i = 0; i < rendered.length; i++) {
-    let j = k, len = 0;
-    if (!(missing.get(rendered[i]) <= k)) {
-      for (; j < md.length && !(len = take(rendered, i, md, j)); j++);
-      if (!len) missing.set(rendered[i], k);
-    }
-    if (len) { from.push(j); to.push(k = j + len); } else { from.push(k); to.push(k); all = false; }
+/** Markup no rendered character comes from, as [start, end) in order: `](destination "title")` and `][label]`, from a picture's `![`. */
+function links(md) {
+  const out = [];
+  for (let i = md.indexOf(']'); i >= 0; i = md.indexOf(']', i + 1)) {
+    const end = md[i + 1] === '(' ? close(md, i + 2) : md[i + 1] === '[' ? md.indexOf(']', i + 2) + 1 : 0;
+    if (end <= 0) continue;
+    const pic = md.lastIndexOf('![', i);   // a picture shows no text, so its alt text is markup too
+    out.push([pic >= (out.at(-1)?.[1] ?? 0) && md.indexOf(']', pic) === i ? pic : i, end]);
+    i = end - 1;
   }
-  return { from, to, all };
+  return out;
 }
 
-/** The match from the furthest point in the leading markup the whole line still matches from (each point back matches if it does). */
-function align(rendered, md) {
-  let lo = 0, hi = LEAD.exec(md)[0].length, best = null;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1, g = greedy(rendered, md, mid);
-    if (g.all) { best = g; lo = mid + 1; } else hi = mid - 1;
+const SPECIAL = /[\\"'()]/g;
+/** Just past the `)` that closes a destination opened before md[k]: an `<address>` and a title quoted after a space are passed whole,
+ *  escapes too, and parentheses nest; 0 when nothing closes it (no link). A regex finds each candidate, so a picture's base64 is one step. */
+function close(md, k) {
+  if (md[k] === '<' && !(k = md.indexOf('>', k) + 1)) return 0;
+  SPECIAL.lastIndex = k;
+  for (let depth = 1, m; (m = SPECIAL.exec(md));) {
+    const c = m[0], at = m.index;
+    if (c === '\\') SPECIAL.lastIndex = at + 2;
+    else if (c === '(') depth++;
+    else if (c === ')') { if (!--depth) return at + 1; }
+    else if (/\s/.test(md[at - 1])) { const e = md.indexOf(c, at + 1); if (e < 0) return 0; SPECIAL.lastIndex = e + 1; }
   }
-  return best ?? greedy(rendered, md, 0);
+  return 0;
+}
+
+/** Each rendered character's markdown [from, to) when matching starts at md[s], `dead` ranges passed whole; one not found sits where the
+ *  last match ended. A character not found from an offset is not found from any later one, so it is looked for once: the line stays linear. */
+function greedy(rendered, md, s, dead) {
+  const from = [], to = [], missing = new Map();
+  let k = s, missed = 0, d = 0;
+  for (let i = 0; i < rendered.length; i++) {
+    while (d < dead.length && dead[d][1] <= k) d++;
+    let j = k, len = 0;
+    if (!(missing.get(rendered[i]) <= k)) {
+      for (let e = d; j < md.length; j++) {
+        if (e < dead.length && j >= dead[e][0]) { j = dead[e++][1] - 1; continue; }
+        if ((len = take(rendered, i, md, j))) break;
+      }
+      if (!len) missing.set(rendered[i], k);
+    }
+    if (len) { from.push(j); to.push(k = j + len); } else { from.push(k); to.push(k); missed++; }
+  }
+  return { from, to, missed };
+}
+
+/** The match from the furthest point in the leading markup the whole line still matches from (each point back matches if it does),
+ *  with link markup passed whole unless matching without that leaves fewer characters unmatched. */
+function align(rendered, md) {
+  const lead = LEAD.exec(md)[0].length, dead = links(md);
+  let pick = null;
+  for (const skip of dead.length ? [dead, []] : [[]]) {
+    let lo = 0, hi = lead, best = null;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1, g = greedy(rendered, md, mid, skip);
+      if (g.missed) hi = mid - 1; else { best = g; lo = mid + 1; }
+    }
+    best ??= greedy(rendered, md, 0, skip);
+    if (!pick || best.missed < pick.missed) pick = best;
+    if (!pick.missed) break;
+  }
+  return pick;
 }
 
 /** Where rendered offset `col` lies in the markdown line: as a range's `start`, before the character there (inside any markup before
@@ -74,6 +117,14 @@ export function toRendered(rendered, md, offset) {
   let c = 0;
   while (c < rendered.length && from[c] < offset && to[c] <= offset) c++;
   return c;
+}
+
+/** A line's check, which crosses the bridge in place of its text (an embedded picture's line can be 85 MB): FNV-1a over its UTF-16
+ *  code units, the same in ViewSelection.cs value for value. */
+export function lineHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+  return h;
 }
 
 /** Line `n` of `text`, counted from 1 and split at \r\n, \r or \n as the line numbers count (line-map.js linesIn) and the source

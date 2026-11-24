@@ -2,7 +2,7 @@
 // came from, both ways. The editor's half of the switch (sourcePlaces, sourceSelection in line-map.js) is view-switch.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { toMarkdown, toRendered, lineText } from '../src/line-align.js';
+import { toMarkdown, toRendered, lineText, lineHash } from '../src/line-align.js';
 
 /** The markdown offsets rendered [from, to) covers: from as a range's start, to as its end. */
 const span = (rendered, md, from, to) => [toMarkdown(rendered, md, from, true), toMarkdown(rendered, md, to, false)];
@@ -34,6 +34,15 @@ const INLINE = [
   ['http://x.org', '<http://x.org>', 'http://x.org', 1, 'http://x.org'],
   ['a 😀 b', 'a **😀** b', '😀', 4, '😀'],                                                  // UTF-16 offsets, a surrogate pair whole
   ['line', 'line  ', 'line', 0, 'line'],                                                   // a hard break's spaces after it
+  // A link's or picture's destination, title included, a reference label and a picture's alt text are markup through and
+  // through, even where they hold the character after them (F1, round 1).
+  ['See the docs.', 'See [the docs](https://example.com/docs.html).', 'the docs.', 5, 'the docs](https://example.com/docs.html).'],
+  ['APIs', '[API](https://example.com/api)s', 's', 30, 's'],
+  ['a b.', '[a](u "b.") b.', 'b.', 12, 'b.'],
+  ['a b', '[a](u "x) b") b', 'b', 14, 'b'],                                               // a title's ) doesn't close it
+  ['a b', '[a](<u) b>) b', 'b', 12, 'b'],                                                 // nor does an <address>'s
+  ['the docs.', '[the docs][v1.2].', '.', 16, '.'],
+  [': note', '![pic: a](x:y.png): note', ': note', 18, ': note'],
 ];
 
 test('a selection inside markup covers the same characters, inside the markup around them', () => {
@@ -44,8 +53,22 @@ test('code maps exactly: its backslashes and entity text are its own characters,
   assert.deepEqual(find('   x = 1', '      x = 1', 'x = 1'), [6, 'x = 1']);
   assert.equal(toMarkdown('   x = 1', '      x = 1', 1), 4);
   assert.deepEqual(find('- item', '   - item', '- item'), [3, '- item']);
-  const code = 'a\\*b &amp; \\\\ &lt;x&gt; \\';
-  for (let c = 0; c <= code.length; c++) assert.deepEqual([toMarkdown(code, code, c, true), toMarkdown(code, code, c)], [c, c], `${c} of ${code}`);
+  for (const code of ['a\\*b &amp; \\\\ &lt;x&gt; \\', 'f[0](x).y + g[1][2]']) {   // the second reads as a link and a label, and isn't one
+    for (let c = 0; c <= code.length; c++) assert.deepEqual([toMarkdown(code, code, c, true), toMarkdown(code, code, c)], [c, c], `${c} of ${code}`);
+  }
+});
+
+test('a place in a link or picture destination is markup: it moves to the text before it, and a range inside it collapses', () => {
+  const md = 'See [the docs](https://example.com/docs.html).', at = md.indexOf('example.com');
+  assert.deepEqual([toRendered('See the docs.', md, at), toRendered('See the docs.', md, at + 'example.com'.length)], [12, 12]);
+  assert.equal(toMarkdown('See the docs.', md, 13), md.length);   // the caret at the paragraph's end, not inside the address
+  assert.equal(toRendered(': note', '![pic: a](x:y.png): note', 5), 0);   // in the alt text
+  assert.deepEqual(find('[a](b c', '[a](b c', 'b c'), [4, 'b c']);       // nothing closes it: no link, all text
+});
+
+test('the line check is the same FNV-1a over UTF-16 code units as ViewSelection.cs, value for value (ViewSelectionTests)', () => {
+  const zwj = String.fromCodePoint(0x1F469, 0x200D, 0x1F4BB), lone = String.fromCharCode(0xD83D);
+  assert.deepEqual(['', '# Title', lineText('a\r\nbc', 2), `a${zwj}`, `x${lone}y`].map(lineHash), [2166136261, 57478624, 1043048946, 2625711493, 1505793045]);
 });
 
 test('a caret goes after the character before it, or after the markup leading the line when it starts the line', () => {

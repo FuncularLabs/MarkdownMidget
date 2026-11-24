@@ -67,3 +67,5 @@ Filler, so that case 9 is below the first screen.
 Filler, so that case 9 is below the first screen.
 
 Case 9, far down: select **these four words here** to check the view scrolls to them.
+
+Case 10, one very long line: it runs on and on so that, with word wrap off in the Markdown source view, its last words sit far past the right edge of the window, and with word wrap on they sit several rows below where the line starts, which is what this case is for: keep reading, it is nearly done, just a little more padding to make quite sure of it, and here at last, at the very end, select the [three last words](https://example.com/far.right) right here.

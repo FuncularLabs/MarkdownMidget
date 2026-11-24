@@ -9,7 +9,7 @@ import { AllSelection, NodeSelection, Selection, TextSelection } from '@milkdown
 import { serializerCtx } from '@milkdown/kit/core';
 import { mountEditor } from './jsdom-editor.mjs';
 import { settleDocument } from '../src/settle.js';
-import { lineText } from '../src/line-align.js';
+import { lineText, lineHash } from '../src/line-align.js';
 import { beginLoad, endLoad, forgetLoad, markdownWithLines, sourcePlaces, sourceSelection, lineTarget, pinLine } from '../src/line-map.js';
 
 let ed;
@@ -27,10 +27,11 @@ const pm = (text) => {
   return [at, at + text.length];
 };
 
-// The host's side of a place, as ViewSelection does it: the line's text is checked, then line and column become an index, and back.
+// The host's side of a place, as ViewSelection does it: the line's check is compared, then line and column become an index, and back.
 const lineStart = (text, line) => { const eol = /\r\n|\r|\n/g; let s = 0; for (let i = 1; i < line; i++) { eol.lastIndex = s; const m = eol.exec(text); s = m.index + m[0].length; } return s; };
-const index = (shown, { line, col, text }) => { assert.equal(lineText(shown, line), text, `line ${line} reads the same`); return lineStart(shown, line) + col; };
-const place = (shown, i) => { const rows = shown.slice(0, i).split(/\r\n|\r|\n/); return { line: rows.length, col: rows[rows.length - 1].length, text: lineText(shown, rows.length) }; };
+const check = (text) => ({ len: text.length, hash: lineHash(text) });
+const index = (shown, { line, col, len, hash }) => { assert.deepEqual({ len, hash }, check(lineText(shown, line)), `line ${line} reads the same`); return lineStart(shown, line) + col; };
+const place = (shown, i) => { const rows = shown.slice(0, i).split(/\r\n|\r|\n/); return { line: rows.length, col: rows[rows.length - 1].length, ...check(lineText(shown, rows.length)) }; };
 
 /** Ctrl+E: the formatted selection as the source view showing `shown` would select it. */
 const toSource = (shown) => {
@@ -143,15 +144,26 @@ test('with no numbering of the document, or a line that reads differently, the s
   assert.equal(sourceSelection(doc(), { anchor: place(DOC, 0), head: place(DOC, 5) }), null);
 
   load(DOC);
-  const other = { ...place(DOC, DOC.indexOf('bold')), text: 'a line it does not have' };   // line only: that line's start
+  const other = { ...place(DOC, DOC.indexOf('bold')), hash: 0 };   // a line it does not have: line only, that line's start
   const s = sourceSelection(doc(), { anchor: other, head: other });
   assert.deepEqual([s.empty, s.head], [true, pm('Intro')[0]]);
-  const far = { line: 999, col: 3, text: 'x' };
+  const far = { line: 999, col: 3, len: 1, hash: 0 };
   assert.ok(sourceSelection(doc(), { anchor: far, head: far }).empty);   // past the end: where Go to Line puts it
 
   ed.view().dispatch(ed.view().state.tr.setSelection(Selection.near(doc().resolve(lineTarget(doc(), 2)))));
   pinLine(ed.view().state, 2);   // Go to Line 2, a blank line, as main.js goToLine does
-  assert.deepEqual(sourcePlaces(ed.view().state).head, { line: 2, col: 0, text: '' });
+  assert.deepEqual(sourcePlaces(ed.view().state).head, { line: 2, col: 0, ...check('') });
+});
+
+test('a place carries its line\'s length and hash, not its text: the answer is the same size however long the line (F4)', () => {
+  const long = `Big **${'x'.repeat(1000000)}** end\n`;
+  load(long);
+  select(pm('end')[0], pm('Big')[0]);
+  assert.ok(JSON.stringify(sourcePlaces(ed.view().state)).length < 200);
+  const s = toSource(long);
+  assert.deepEqual([s.anchor, s.head], [long.indexOf('end'), 0]);
+  const back = toFormatted(long, s.anchor, s.head);
+  assert.deepEqual([back.anchor, back.head], [pm('end')[0], pm('Big')[0]]);
 });
 
 test('best effort: a table cell, a rule and a picture are a caret at their line; code and front matter map exactly (AC7)', () => {

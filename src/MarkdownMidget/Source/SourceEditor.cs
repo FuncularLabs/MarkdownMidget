@@ -353,6 +353,22 @@ public class SourceEditor : TextEditor
         base.ScrollToLine(Math.Clamp(lineIndex, 0, count - 1) + 1);
     }
 
+    /// <summary>
+    /// Selects from <paramref name="anchor"/> to <paramref name="head"/> with the caret at the head, and brings the caret into view,
+    /// across as well as down: <see cref="ScrollToLine"/> is vertical only, to a wrapped line's first row, and a selection never
+    /// scrolls. Lays the control out before the caret's scroll, so it works on a box shown a moment ago (the view switch keeping the selection).
+    /// </summary>
+    public void SelectAndReveal(int anchor, int head)
+    {
+        var length = Document?.TextLength ?? 0;
+        head = Math.Clamp(head, 0, length);
+        TextArea.Selection = Selection.Create(TextArea, Math.Clamp(anchor, 0, length), head);
+        TextArea.Caret.Offset = head;
+        ScrollToLine(GetLineIndexFromCharacterIndex(head));   // the line toward the middle, as Go to Line does; its ScrollViewer applies that
+        UpdateLayout();                                        // at layout, which would undo the caret's scroll below if it came after it
+        TextArea.Caret.BringCaretToView();
+    }
+
     // ===== the caret's line and column, for the status bar (#10) =====
 
     /// <summary>Raised whenever the caret moves.</summary>
