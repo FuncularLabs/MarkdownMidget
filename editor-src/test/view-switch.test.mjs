@@ -147,6 +147,8 @@ test('with no numbering of the document, or a line that reads differently, the s
   const other = { ...place(DOC, DOC.indexOf('bold')), hash: 0 };   // a line it does not have: line only, that line's start
   const s = sourceSelection(doc(), { anchor: other, head: other });
   assert.deepEqual([s.empty, s.head], [true, pm('Intro')[0]]);
+  const i = DOC.indexOf('heading') + 3, only = sourceSelection(doc(), { anchor: other, head: place(DOC, i) });   // only the anchor's
+  assert.deepEqual([only.empty, only.head], [true, pm('heading')[0] + 3]);   // line differs: a caret at the head, as ViewSelection does
   const far = { line: 999, col: 3, len: 1, hash: 0 };
   assert.ok(sourceSelection(doc(), { anchor: far, head: far }).empty);   // past the end: where Go to Line puts it
 

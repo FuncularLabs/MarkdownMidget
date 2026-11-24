@@ -34,15 +34,32 @@ function take(rendered, i, md, j) {
   return md[j] === rendered[i] ? 1 : 0;
 }
 
-/** Markup no rendered character comes from, as [start, end) in order: `](destination "title")` and `][label]`, from a picture's `![`. */
+const LINKISH = /[\\`!\]]/g;
+/** Markup no rendered character comes from, as [start, end) in order: `](destination "title")` and `][label]`, from a picture's `![`;
+ *  none inside inline code or at an escaped bracket. One pass forward, so a line full of them stays linear. */
 function links(md) {
-  const out = [];
-  for (let i = md.indexOf(']'); i >= 0; i = md.indexOf(']', i + 1)) {
-    const end = md[i + 1] === '(' ? close(md, i + 2) : md[i + 1] === '[' ? md.indexOf(']', i + 2) + 1 : 0;
-    if (end <= 0) continue;
-    const pic = md.lastIndexOf('![', i);   // a picture shows no text, so its alt text is markup too
-    out.push([pic >= (out.at(-1)?.[1] ?? 0) && md.indexOf(']', pic) === i ? pic : i, end]);
-    i = end - 1;
+  const out = [], unclosed = new Set();   // backtick run lengths with no run as long after them
+  let pic = -1;
+  LINKISH.lastIndex = 0;
+  for (let m; (m = LINKISH.exec(md));) {
+    const i = m.index;
+    if (md[i] === '\\') LINKISH.lastIndex = i + 2;   // an escaped character is text
+    else if (md[i] === '`') {   // a code span, passed whole where a run as long closes it
+      let n = 1, k = -1;
+      while (md[i + n] === '`') n++;
+      for (let j = unclosed.has(n) ? -1 : md.indexOf('`', i + n); j >= 0 && k < 0; j = md.indexOf('`', j)) {
+        const at = j;
+        while (md[j] === '`') j++;
+        if (j - at === n) k = j;
+      }
+      if (k < 0) unclosed.add(n);
+      LINKISH.lastIndex = k < 0 ? i + n : k;
+    } else if (md[i] === '!') { if (md[i + 1] === '[') pic = i; }   // a picture shows no text, so its alt text is markup too
+    else {
+      const end = md[i + 1] === '(' ? close(md, i + 2) : md[i + 1] === '[' ? md.indexOf(']', i + 2) + 1 : 0;
+      if (end > 0) { out.push([pic >= 0 ? pic : i, end]); LINKISH.lastIndex = end; }
+      pic = -1;
+    }
   }
   return out;
 }

@@ -41,6 +41,11 @@ const INLINE = [
   ['a b.', '[a](u "b.") b.', 'b.', 12, 'b.'],
   ['a b', '[a](u "x) b") b', 'b', 14, 'b'],                                               // a title's ) doesn't close it
   ['a b', '[a](<u) b>) b', 'b', 12, 'b'],                                                 // nor does an <address>'s
+  ['![x] see a. ok', '![x] see [a](u.v). ok', 'a.', 10, 'a](u.v).'],                   // `![x]` with no address: text, not a picture
+  // A `](` in inline code or after an escaped bracket is no link, and leaves the real one on its line markup (N1, round 2).
+  ['Call a[i](j) then read the guide.', 'Call `a[i](j)` then read [the guide](https://x.org/g.html).', 'the guide.', 26, 'the guide](https://x.org/g.html).'],
+  ['Use [x](y) literally, see docs.', 'Use \\[x\\](y) literally, see [docs](https://d.org/x.html).', 'docs.', 29, 'docs](https://d.org/x.html).'],
+  ['[text](url) and see the spec.', '`[text](url)` and see [the spec](https://s.org/a.b).', 'the spec.', 23, 'the spec](https://s.org/a.b).'],
   ['the docs.', '[the docs][v1.2].', '.', 16, '.'],
   [': note', '![pic: a](x:y.png): note', ': note', 18, ': note'],
 ];
@@ -64,6 +69,9 @@ test('a place in a link or picture destination is markup: it moves to the text b
   assert.equal(toMarkdown('See the docs.', md, 13), md.length);   // the caret at the paragraph's end, not inside the address
   assert.equal(toRendered(': note', '![pic: a](x:y.png): note', 5), 0);   // in the alt text
   assert.deepEqual(find('[a](b c', '[a](b c', 'b c'), [4, 'b c']);       // nothing closes it: no link, all text
+  for (const [rendered, md] of INLINE.slice(-5, -2)) {   // N1: the caret at the end, and a place in the address, beside code or escapes
+    assert.deepEqual([toMarkdown(rendered, md, rendered.length), toRendered(rendered, md, md.indexOf('://') + 4)], [md.length, rendered.length - 1], md);
+  }
 });
 
 test('the line check is the same FNV-1a over UTF-16 code units as ViewSelection.cs, value for value (ViewSelectionTests)', () => {
@@ -109,6 +117,13 @@ test('a rendered character the markdown does not hold is passed over, and a long
   assert.equal(toMarkdown(rendered, md, rendered.length), 1);
   assert.equal(toRendered(rendered, md, 1), 4001);
   assert.ok(performance.now() - t0 < 2000, `${Math.round(performance.now() - t0)} ms`);
+  // A minified-code line, a `](` every 200 characters and no `![` (N2, round 2): four times the line takes about four times as long,
+  // not sixteen. The best of three runs each, as a ratio, so a loaded machine slows both sizes alike.
+  const code = (kb) => `${'x'.repeat(193)}f[0](y)`.repeat(kb * 5), best = (s) => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); toMarkdown(s, s, s.length); return performance.now() - t; }));
+  const small = code(256), large = code(1024);
+  best(small);   // warm
+  const ratio = best(large) / best(small);
+  assert.ok(ratio < 8, `x${ratio.toFixed(1)}`);
 });
 
 test('a line of the text, split as the line numbers split it', () => {

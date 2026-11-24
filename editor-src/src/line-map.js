@@ -305,17 +305,20 @@ export function sourcePlaces(state) {
 
 /** The source view's selection in `doc`, which was loaded from the text that view showed: `places` as the host hands them over
  *  ({ anchor, head }, each { line, col, len, hash } as sourcePlaces gives them), an end on markup moved to the nearest rendered place
- *  before it, a range that collapses a caret. An end whose line reads differently in the numbering goes where Go to Line would put
- *  it. Null with no numbering, and the selection stays where the install left it. */
+ *  before it, a range that collapses a caret. As ViewSelection.FromEditor: a head whose line reads differently in the numbering is a
+ *  caret where Go to Line would put it, and an anchor whose line does is a caret at the head. Null with no numbering, and the
+ *  selection stays where the install left it. */
 export function sourceSelection(doc, places) {
   if (!current) return null;
-  const place = ({ line, col, len, hash }) => {
+  const place = ({ line, col, len, hash }) => {   // null: the line reads differently
     const pos = lineTarget(doc, line), $p = doc.resolve(pos), l = lineAt($p), md = lineText(current.text, line);
-    if (!l || l.line !== line || l.text || l.e.type === 'table' || !$p.parent.inlineContent || md?.length !== len || lineHash(md) !== hash) return pos;
+    if (md?.length !== len || lineHash(md) !== hash) return null;
+    if (!l || l.line !== line || l.text || l.e.type === 'table' || !$p.parent.inlineContent) return pos;   // no text of its own
     const rest = restOfLine($p);
     return rest.at[toRendered(rest.text, md, col)];
   };
-  const { anchor: a, head: h } = places, head = place(h), anchor = a.line === h.line && a.col === h.col ? head : place(a);
+  const { anchor: a, head: h } = places, at = place(h), head = at ?? lineTarget(doc, h.line);
+  const anchor = at === null || (a.line === h.line && a.col === h.col) ? head : place(a) ?? head;
   return anchor === head ? Selection.near(doc.resolve(head)) : TextSelection.between(doc.resolve(anchor), doc.resolve(head));
 }
 
