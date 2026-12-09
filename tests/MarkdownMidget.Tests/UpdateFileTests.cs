@@ -401,6 +401,26 @@ public class SameFileTests : IDisposable
     }
 
     [Fact]
+    public void Recovery_JudgesWhatIsAlreadyThereBeforeAnyRename()
+    {
+        // The verified copy is already at the target when the recovery starts, so the
+        // first check settles it. Reaching the staged-move step would mean the
+        // rollback renames were tried against a file somebody else just wrote.
+        var target = Write("app.exe", "the new version");
+        var parked = Write("app.exe.old", "the working version");
+        var staged = Write("staged.exe", "the new version");
+        using var stuckOld = new FileStream(parked, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var reachedStagedMove = false;
+        Assert.Equal(UpdateService.Recovery.VerifiedCopyAlreadyThere,
+                     UpdateService.PutSomethingBack(target, parked, staged,
+                                                    () => reachedStagedMove = true));
+
+        Assert.False(reachedStagedMove, "the early check should have answered first");
+        Assert.Equal("the new version", File.ReadAllText(target));
+    }
+
+    [Fact]
     public void Recovery_LooksAgainBeforeCallingItACatastrophe()
     {
         // Both loops together take about 600ms, and a sibling landing its install
@@ -411,15 +431,24 @@ public class SameFileTests : IDisposable
         var parked = Write("app.exe.old", "the working version");
         var staged = Write("staged.exe", "the new version");
 
-        // Only the old copy is held, so the rollback can't work. The staged move then
-        // fails the way it does in production — the name is taken — rather than by
-        // being locked, which would also stop us reading the bytes to compare.
+        // Only the old copy is held, so the rollback can't work. The file lands after
+        // the early check and before the staged move, so that move fails the way it
+        // does in production — the name is taken — rather than by being locked, which
+        // would also stop us reading the bytes to compare.
         using var stuckOld = new FileStream(parked, FileMode.Open, FileAccess.Read, FileShare.None);
-        using var sibling = new Timer(_ => File.WriteAllText(target, "the new version"),
-                                      null, TimeSpan.FromMilliseconds(100), Timeout.InfiniteTimeSpan);
+        var landed = 0;
 
         Assert.Equal(UpdateService.Recovery.VerifiedCopyAlreadyThere,
-                     UpdateService.PutSomethingBack(target, parked, staged));
+                     UpdateService.PutSomethingBack(target, parked, staged, () =>
+                     {
+                         landed++;
+                         File.WriteAllText(target, "the new version");
+                     }));
+
+        Assert.Equal(1, landed);
+        Assert.Equal("the new version", File.ReadAllText(target));
+        // Nothing of ours was moved: both copies are still beside it.
+        Assert.True(File.Exists(parked) && File.Exists(staged));
     }
 
     [Fact]

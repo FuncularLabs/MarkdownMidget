@@ -581,6 +581,13 @@ internal static class UpdateService
     /// launch must not be reported with a sentence about processes and file handles.
     /// </summary>
     internal static Recovery PutSomethingBack(string target, string parked, string staged)
+        => PutSomethingBack(target, parked, staged, beforeStagedMove: null);
+
+    /// <summary>As above. <paramref name="beforeStagedMove"/> is for tests only: it runs
+    /// once, after the rollback attempts have failed and before the staged copy is
+    /// tried, so a test can land a file at the target in that gap.</summary>
+    internal static Recovery PutSomethingBack(string target, string parked, string staged,
+                                              Action? beforeStagedMove)
     {
         // Something refilled `target` in this same gap — which is one of the reasons
         // the second move failed. Moving anything onto it would only fail again, so
@@ -599,6 +606,8 @@ internal static class UpdateService
                 if (attempt < RecoveryAttempts) Thread.Sleep(RetryPause);
             }
         }
+
+        beforeStagedMove?.Invoke();
 
         // The old one won't go back. Try the new one — the same move that just failed,
         // but whatever blocked it may well have been the transient thing above.
