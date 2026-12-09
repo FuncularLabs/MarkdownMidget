@@ -15,7 +15,7 @@ internal static class IgnoreComments
     internal readonly record struct Directive(int Start, int End, int From, int To, bool Ignore);
 
     private static readonly string[] Prefixes = ["cspell:ignore", "cspell:words", "spell-checker:ignore", "spellchecker:ignore"];
-    private static readonly Regex BlankLine = new(@"\n[ \t]*\n", RegexOptions.Compiled);
+    private static readonly Regex BlankLine = new(@"\n[ \t]*\r?\n", RegexOptions.Compiled);
 
     /// <summary>The directive comments outside <paramref name="code"/> (sorted, as <see cref="MarkdownCodeRanges.Find"/> gives it).</summary>
     public static List<Directive> Find(string text, IReadOnlyList<(int Start, int End)> code)
@@ -55,17 +55,21 @@ internal static class IgnoreComments
     public static List<(int Start, int Length)> Outside(List<(int Start, int Length)> hits, List<Directive> found) =>
         found.Count == 0 ? hits : hits.Where(h => !found.Any(d => h.Start >= d.Start && h.Start < d.End)).ToList();
 
-    /// <summary>The source view's edit listing <paramref name="word"/>: after the last cspell:ignore comment's words, else a new comment
-    /// at the end after a blank line, so it joins no list or paragraph. Null when it is listed already or would not read back.</summary>
+    /// <summary>The source view's edit listing <paramref name="word"/>: after the words of the last cspell:ignore comment that starts a line,
+    /// else a new comment after the last line of text and a blank line, so it joins no list or paragraph. Null when listed already or would not read back.</summary>
     public static (int At, string Text)? Insertion(string text, IReadOnlyList<(int Start, int End)> code, string word)
     {
         var found = Find(text, code);
         if (!Writable(word) || Words(text, found).Contains(word, StringComparer.OrdinalIgnoreCase)) return null;
-        if (found.FindLast(d => d.Ignore) is { Ignore: true } last) return (WordsEnd(text, last), " " + word);
-        var end = text.Length;
+        // Only one that starts a line is surely not code: the code ranges miss fences in quotes and lists, and indented code.
+        if (found.FindLast(d => d.Ignore && (d.Start == 0 || text[d.Start - 1] == '\n')) is { Ignore: true } last) return (WordsEnd(text, last), " " + word);
+        // Before a fence left open at the end, which would take it in as code; above blank or indented last lines, which would indent it.
+        var probe = text + "\n" + Comment(word);
+        var end = MarkdownCodeRanges.Find(probe).Find(r => r.End == probe.Length) is { End: > 0 } open ? open.Start : text.Length;
         while (end > 0 && char.IsWhiteSpace(text[end - 1])) end--;
-        var breaks = text.Length == 0 ? 2 : text.AsSpan(end).Count('\n');
-        return (text.Length, new string('\n', Math.Max(0, 2 - breaks)) + Comment(word) + "\n");
+        var nl = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var line = end == 0 ? -1 : text.IndexOf('\n', end);
+        return end == 0 ? (0, Comment(word) + nl) : line < 0 ? (text.Length, nl + nl + Comment(word) + nl) : (line + 1, nl + Comment(word) + nl);
     }
 
     /// <summary>The formatted view's edit: the last html value with a cspell:ignore comment, and that value listing

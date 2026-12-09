@@ -204,10 +204,12 @@ under 1.0.0-rc3.
   The design, kept for the record. The words live in the document, in a comment in the
   syntax of cSpell (the Code Spell Checker extension for VS Code),
   `<!-- cspell:ignore Hamill kubectl -->`, so they travel with the file; GitHub shows
-  nothing for it, and cSpell users get the same result. Any closed comment outside code
-  starting `cspell:ignore`, `cspell:words`, `spell-checker:ignore` or
-  `spellchecker:ignore` counts, in any case, words split by spaces or commas; other
-  cSpell directives are ignored. One C# reader (`Spelling/IgnoreComments.cs`) reads the
+  nothing for it, and cSpell users get the same result for words on the directive's own
+  line, the only one cSpell reads. Any closed comment outside code starting
+  `cspell:ignore`, `cspell:words`, `spell-checker:ignore` or `spellchecker:ignore`
+  counts, in any case, words split by spaces or commas; other cSpell directives are
+  ignored. Gap: the source view also reads one inside indented code, front matter, or a
+  code block inside a list or quote, so it writes only into one that starts a line. One C# reader (`Spelling/IgnoreComments.cs`) reads the
   source view's text and the formatted view's raw `html` node values, which the editor
   hands over with each check; `SpellService` filters the words beside the dictionary and
   Ignore All. **Ignore in This Document** adds the word to the last `cspell:ignore`

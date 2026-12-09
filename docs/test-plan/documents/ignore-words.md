@@ -25,8 +25,7 @@ Snorkfest is listed only inside the code block below, which doesn't count, so it
 <!-- CSpell:Words Glimmerquay -->
 
 <!--
-  spell-checker:ignore vexnoodle,
-  Trundlewick
+  spell-checker:ignore vexnoodle, Trundlewick
 -->
 
 <!-- cspell:ignore Flumpwhistle -->

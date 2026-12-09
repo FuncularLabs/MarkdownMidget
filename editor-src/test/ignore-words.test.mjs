@@ -51,7 +51,8 @@ test('the word goes into the last comment as one undo step, the document is chan
 
 test('with no comment, the word goes in a new one at the end after a blank line, in place of the trailing empty paragraph (AC2)', () => {
   const comment = '<!-- cspell:ignore zork -->';
-  for (const md of ['Para zork\n', '- item zork\n', '| a |\n| - |\n| zork |\n', '```js\nx\n```\n', '> quoted\n> zork\n', '']) {
+  for (const md of ['Para zork\n', '- item zork\n', '| a |\n| - |\n| zork |\n', '```js\nx\n```\n', '> quoted\n> zork\n', '',
+    '> ```\n> <!-- cspell:ignore x -->\n> ```\n', '    <!-- cspell:ignore x -->\n']) {   // code: no comment to read or write into
     load(md);
     assert.ok(ignore(null, comment));
     const out = save();
@@ -64,6 +65,16 @@ test('with no comment, the word goes in a new one at the end after a blank line,
     assert.ok(undoOnce());
     assert.equal(read(), md, `${JSON.stringify(md)}: one undo step`);
   }
+});
+
+test('after a fence left open at the end, the new comment and the next word stay outside the code (AC2)', () => {
+  load('Text\n\n```js\nx\n');
+  assert.ok(ignore(null, '<!-- cspell:ignore zork -->'));
+  load(save());
+  assert.ok(ignore('<!-- cspell:ignore zork -->', '<!-- cspell:ignore zork blorp -->'));
+  const out = save();
+  load(out);
+  assert.deepEqual(extractSpellText(doc(), false).html, ['<!-- cspell:ignore zork blorp -->'], out);
 });
 
 test('typing just before, right beside the comment, stays a separate undo step (AC2)', () => {

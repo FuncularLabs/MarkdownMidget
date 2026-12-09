@@ -579,11 +579,12 @@ flagged. They work the same in the WYSIWYG view and the raw source view:
 
 - **Add to Dictionary**: every document you open on this PC. The word goes in the
   app's own word list at `%LocalAppData%\MarkdownMidget\dictionary.txt`.
-- **Ignore in This Document**: this document, wherever it is opened, by you or by
-  anyone you share it with. The word is saved in the document itself, in a comment
-  such as `<!-- cspell:ignore Hamill kubectl -->`: added to the last such comment,
-  or in a new one at the end. GitHub and other Markdown viewers show nothing for
-  the comment, and VS Code's Code Spell Checker (cSpell) reads the same comment.
+- **Ignore in This Document**: this document, in Markdown Midget and in VS Code
+  with Code Spell Checker (cSpell), for you and for anyone you share it with. Word,
+  Obsidian and other editors still flag the word. The word is saved in the document
+  itself, in a comment such as `<!-- cspell:ignore Hamill kubectl -->`: added to the
+  last `cspell:ignore` comment, or in a new one at the end. GitHub and other
+  Markdown viewers show nothing for the comment.
   It is an ordinary edit, so **Ctrl+Z** takes it out, and the item is greyed out
   in a read-only document. To see the list or take a word out of it, edit the
   comment in the source view (**View ▸ Edit Markdown Source**).
@@ -591,10 +592,14 @@ flagged. They work the same in the WYSIWYG view and the raw source view:
 
 You can also write the comment yourself. Any comment that starts with
 `cspell:ignore`, `cspell:words`, `spell-checker:ignore` or `spellchecker:ignore`
-counts, in any case, with its words separated by spaces or commas over as many
-lines as you like. A comment inside a fenced code block or inline code doesn't
-count, and other cSpell settings, such as `cspell:disable`, are not read. The
-source view doesn't check the text of these comments for spelling.
+counts, in any case, with its words separated by spaces or commas. Markdown
+Midget reads words on any line of the comment, but Code Spell Checker reads only
+those on the same line as `cspell:ignore` (or one of the others), so in a file you
+share, keep them on that line. A comment inside a fenced code block or inline code doesn't count,
+though in the source view one inside indented code, front matter, or a code block
+inside a list or quote still does. Other cSpell settings, such as `cspell:disable`,
+are not read. The source view doesn't check the text of these comments for
+spelling.
 
 **View ▸ Skip Spell Check in Code** leaves fenced code blocks and inline code
 un-checked while still spell-checking your prose — so identifiers, keywords and

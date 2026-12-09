@@ -474,8 +474,8 @@ public partial class MainWindow
         var source = _sourceMode;
         var here = MakeItem("Ignore in This Doc_ument", () => _ = IgnoreInDocumentAsync(click.Word, source));
         here.IsEnabled = !_readOnly && IgnoreComments.Writable(click.Word);
-        here.ToolTip = "Saved in this document, in a cSpell comment, so it applies wherever the file is opened, including by other people."
-                       + (_readOnly ? " The document is read-only." : "");
+        here.ToolTip = "Saved in this document, in a cSpell comment, so Markdown Midget and VS Code with Code Spell Checker skip it"
+                       + " for anyone who opens the file. Other editors still flag it." + (_readOnly ? " The document is read-only." : "");
         ToolTipService.SetShowOnDisabled(here, true);
         items.Add(here);
         var ignore = MakeItem("_Ignore All", () =>

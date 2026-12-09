@@ -83,19 +83,43 @@ public class IgnoreCommentsTests : IDisposable
         Assert.Equal(md.Replace(last, after), Apply(md, IgnoreComments.Insertion(md, MarkdownCodeRanges.Find(md), "zork")));
     }
 
+    [Theory]   // code the code ranges miss: the word goes into a comment that starts a line, or a new one, never into the code
+    [InlineData("> ```\n> <!-- cspell:ignore x -->\n> ```\n", "> ```\n> <!-- cspell:ignore x -->\n> ```\n\n<!-- cspell:ignore zork -->\n")]
+    [InlineData("- item\n\n      ```\n      <!-- cspell:ignore x -->\n      ```\n", "- item\n\n      ```\n      <!-- cspell:ignore x -->\n      ```\n\n<!-- cspell:ignore zork -->\n")]
+    [InlineData("    <!-- cspell:ignore x -->\n", "    <!-- cspell:ignore x -->\n\n<!-- cspell:ignore zork -->\n")]
+    [InlineData("<!-- cspell:ignore a1 -->\n\n> <!-- cspell:ignore x -->\n", "<!-- cspell:ignore a1 zork -->\n\n> <!-- cspell:ignore x -->\n")]
+    public void NoWordGoesIntoACommentThatDoesNotStartALine_TheCodeRangesMissCodeInQuotesListsAndIndents(string md, string expected) =>
+        Assert.Equal(expected, Apply(md, IgnoreComments.Insertion(md, MarkdownCodeRanges.Find(md), "zork")));
+
     [Theory]
     [InlineData("", "<!-- cspell:ignore zork -->\n")]
     [InlineData("Para", "Para\n\n<!-- cspell:ignore zork -->\n")]
     [InlineData("Para\n", "Para\n\n<!-- cspell:ignore zork -->\n")]
-    [InlineData("- item\n\n", "- item\n\n<!-- cspell:ignore zork -->\n")]
-    [InlineData("- item\n  \n", "- item\n  \n<!-- cspell:ignore zork -->\n")]
+    [InlineData("- item\n\n", "- item\n\n<!-- cspell:ignore zork -->\n\n")]
+    [InlineData("- item\n  \n", "- item\n\n<!-- cspell:ignore zork -->\n  \n")]
+    [InlineData("- item\n\n    ", "- item\n\n<!-- cspell:ignore zork -->\n\n    ")]   // the last line indented, as Enter leaves it
     [InlineData("Text\n\n<!-- cspell:words w1 -->\n", "Text\n\n<!-- cspell:words w1 -->\n\n<!-- cspell:ignore zork -->\n")]
     [InlineData("Text\n\n```\n<!-- cspell:ignore fenced -->\n```\n", "Text\n\n```\n<!-- cspell:ignore fenced -->\n```\n\n<!-- cspell:ignore zork -->\n")]
-    public void WithNoIgnoreCommentTheWordGoesInANewOneAtTheEndAfterABlankLine(string md, string expected)
+    [InlineData("Text\n\n```js\nx\n", "Text\n\n<!-- cspell:ignore zork -->\n\n```js\nx\n")]   // a fence left open at the end
+    [InlineData("```\nx\n```\n\n~~~\n", "```\nx\n```\n\n<!-- cspell:ignore zork -->\n\n~~~\n")]
+    [InlineData("```\nx", "<!-- cspell:ignore zork -->\n```\nx")]
+    [InlineData("A\r\nB\r\n", "A\r\nB\r\n\r\n<!-- cspell:ignore zork -->\r\n")]
+    [InlineData("A\r\nB", "A\r\nB\r\n\r\n<!-- cspell:ignore zork -->\r\n")]
+    public void WithNoIgnoreCommentTheWordGoesInANewOneAfterTheLastLineOfText_OutsideCode_AndTheNextWordJoinsIt(string md, string expected)
     {
         var after = Apply(md, IgnoreComments.Insertion(md, MarkdownCodeRanges.Find(md), "zork"));
         Assert.Equal(expected, after);
-        Assert.Equal("zork", SourceWords(after).Last());
+        var again = Apply(after, IgnoreComments.Insertion(after, MarkdownCodeRanges.Find(after), "blorp"));
+        Assert.Equal(after.Replace("zork", "zork blorp"), again);
+        Assert.Equal(["zork", "blorp"], SourceWords(again).TakeLast(2));
+    }
+
+    [Theory]
+    [MemberData(nameof(SharedCases))]
+    public void TheSourceViewReadsWindowsLineEndingsAsItReadsUnixOnes(string name, string md, string[] html, string[] words)
+    {
+        _ = html;
+        Assert.True(words.SequenceEqual(SourceWords(md.Replace("\n", "\r\n"))), name);
     }
 
     [Fact]
