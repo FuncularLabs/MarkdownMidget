@@ -11,6 +11,15 @@ not planned, and the deliberate limits, are in
 
 ---
 
+## 1.1.1 (released 2026-12-09)
+
+A cleanup release, made straight from master with no prerelease: everything finished
+since 1.0.3 ships together. Right-clicking a misspelled word offers Ignore in This
+Document, which keeps the word in a cSpell comment in the file; right-clicking a picture
+offers Copy Picture; switching views keeps the selection. It also closes eight of the
+eleven review findings carried in `docs/CARRIED.md`; the other three stay listed there
+with their reasons. There is no 1.1.0.
+
 ## 1.0.3 (released 2026-10-14)
 
 Made straight from master with no prerelease, as 1.0.2 was: the built-in file
@@ -197,7 +206,7 @@ under 1.0.0-rc3.
 ### Words to ignore, kept in the document — done
 
 - ~~**A word should be markable as correct for one document only**~~ **Done 2026-12-08
-  (unreleased)**: the CHANGELOG's "Ignore in This Document" entry and HELP's Spell check
+  (1.1.1)**: the CHANGELOG's "Ignore in This Document" entry and HELP's Spell check
   section describe it; tests and the IGN rows of the test plan prove it. Raised
   2026-12-08; Paul accepted the defaults below that day.
 
@@ -210,7 +219,8 @@ under 1.0.0-rc3.
   counts, in any case, words split by spaces or commas; other cSpell directives are
   ignored. Gap: the source view also reads one inside indented code, front matter, or a
   code block inside a list or quote, so it writes only into one that starts a line, and
-  not at all when the text ends in a code block left open. One C# reader
+  not at all, with a note in the status bar, when the text ends in a code block or
+  comment left open. One C# reader
   (`Spelling/IgnoreComments.cs`) reads the source view's text and the formatted view's raw `html` node values, which the editor
   hands over with each check; `SpellService` filters the words beside the dictionary and
   Ignore All. **Ignore in This Document** adds the word to the last `cspell:ignore`
