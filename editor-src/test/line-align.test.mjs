@@ -11,6 +11,14 @@ const find = (rendered, md, word) => {
   const i = rendered.indexOf(word), [a, b] = span(rendered, md, i, i + word.length);
   return [a, md.slice(a, b)];
 };
+/** The regex calls `f` makes: the line scanners' steps, which a loaded machine doesn't change. */
+const steps = (f) => {
+  const exec = RegExp.prototype.exec;
+  let n = 0;
+  RegExp.prototype.exec = function counted(s) { n++; return exec.call(this, s); };
+  try { f(); } finally { RegExp.prototype.exec = exec; }
+  return n;
+};
 
 // [rendered, markdown, word, where the word's markdown starts, the markdown it covers]
 const INLINE = [
@@ -42,6 +50,9 @@ const INLINE = [
   ['a b', '[a](u "x) b") b', 'b', 14, 'b'],                                               // a title's ) doesn't close it
   ['a b', '[a](<u) b>) b', 'b', 12, 'b'],                                                 // nor does an <address>'s
   ['![x] see a. ok', '![x] see [a](u.v). ok', 'a.', 10, 'a](u.v).'],                   // `![x]` with no address: text, not a picture
+  // A code span closes only on a backtick run of its own length, shorter or longer (C3).
+  ['Call a`b[i](j) then read the guide.', 'Call ``a`b[i](j)`` then read [the guide](https://x.org/g.html).', 'the guide.', 30, 'the guide](https://x.org/g.html).'],
+  ['Call a``b[i](j) then read the guide.', 'Call `a``b[i](j)` then read [the guide](https://x.org/g.html).', 'the guide.', 29, 'the guide](https://x.org/g.html).'],
   // A `](` in inline code or after an escaped bracket is no link, and leaves the real one on its line markup (N1, round 2).
   ['Call a[i](j) then read the guide.', 'Call `a[i](j)` then read [the guide](https://x.org/g.html).', 'the guide.', 26, 'the guide](https://x.org/g.html).'],
   ['Use [x](y) literally, see docs.', 'Use \\[x\\](y) literally, see [docs](https://d.org/x.html).', 'docs.', 29, 'docs](https://d.org/x.html).'],
@@ -117,13 +128,18 @@ test('a rendered character the markdown does not hold is passed over, and a long
   assert.equal(toMarkdown(rendered, md, rendered.length), 1);
   assert.equal(toRendered(rendered, md, 1), 4001);
   assert.ok(performance.now() - t0 < 2000, `${Math.round(performance.now() - t0)} ms`);
-  // A minified-code line, a `](` every 200 characters and no `![` (N2, round 2): four times the line takes about four times as long,
-  // not sixteen. The best of three runs each, as a ratio, so a loaded machine slows both sizes alike.
-  const code = (kb) => `${'x'.repeat(193)}f[0](y)`.repeat(kb * 5), best = (s) => Math.min(...[0, 1, 2].map(() => { const t = performance.now(); toMarkdown(s, s, s.length); return performance.now() - t; }));
-  const small = code(256), large = code(1024);
-  best(small);   // warm
-  const ratio = best(large) / best(small);
-  assert.ok(ratio < 8, `x${ratio.toFixed(1)}`);
+  // A minified-code line, a `](` every 200 characters and no `![` (N2, round 2): four times the line takes four times the steps, not
+  // sixteen. Counted, not timed, so a loaded machine can't fail it.
+  const code = (kb) => `${'x'.repeat(193)}f[0](y)`.repeat(kb * 5);
+  const [small, large] = [64, 256].map((kb) => { const s = code(kb); return steps(() => toMarkdown(s, s, s.length)); });
+  assert.ok(small > 0 && large / small < 5, `${small} then ${large} steps`);
+});
+
+test('a line of links that never close is read once, not once for each, and a link after one still is one', () => {
+  const unclosed = (n) => '[a](b'.repeat(n);
+  const [small, large] = [1000, 4000].map((n) => { const s = unclosed(n); return steps(() => toMarkdown(s, s, s.length)); });
+  assert.ok(small > 0 && large / small < 5, `${small} then ${large} steps`);
+  assert.deepEqual(find('[a](b ( cs', '[a](b ( [c](s)s', 'cs'), [9, 'c](s)s']);   // the first never closes; the second is a link
 });
 
 test('a line of the text, split as the line numbers split it', () => {
