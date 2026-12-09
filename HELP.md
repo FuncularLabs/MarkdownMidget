@@ -585,8 +585,8 @@ flagged. They work the same in the WYSIWYG view and the raw source view:
   itself, in a comment such as `<!-- cspell:ignore Hamill kubectl -->`. The WYSIWYG
   view adds it to the last `cspell:ignore` comment; the source view adds it only to
   one that starts a line, or else puts it in a new comment at the end. While the
-  document ends inside a code block or comment that isn't closed, where a new
-  comment wouldn't be read, nothing changes and the status bar says why. GitHub and
+  document ends inside a comment that isn't closed, or, in the source view, inside
+  a code block that isn't closed, nothing changes and the status bar says why. GitHub and
   other Markdown viewers show nothing for the comment.
   It is an ordinary edit, so **Ctrl+Z** takes it out. The item is greyed out in a
   read-only document and for a word with a comma or `>` in it, and its tooltip says

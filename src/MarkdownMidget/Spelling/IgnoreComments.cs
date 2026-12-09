@@ -55,9 +55,8 @@ internal static class IgnoreComments
     public static List<(int Start, int Length)> Outside(List<(int Start, int Length)> hits, List<Directive> found) =>
         found.Count == 0 ? hits : hits.Where(h => !found.Any(d => h.Start >= d.Start && h.Start < d.End)).ToList();
 
-    /// <summary>The source view's edit listing <paramref name="word"/>: after the words of the last cspell:ignore comment that starts a line,
-    /// else a new comment after the last line of text and a blank line, so it joins no list or paragraph. Null when listed already, when it
-    /// would not read back, or when the new comment would not be read: in a fence or comment left open at the end.</summary>
+    /// <summary>The source view's edit listing <paramref name="word"/>: the last cspell:ignore comment that starts a line, else a new one after
+    /// a blank line, so it joins no list or paragraph. Null when listed already or when it would not be read back.</summary>
     public static (int At, string Text)? Insertion(string text, IReadOnlyList<(int Start, int End)> code, string word)
     {
         var found = Find(text, code);

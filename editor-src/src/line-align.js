@@ -67,8 +67,7 @@ function links(md) {
 const SPECIAL = /[\\"'()]/g;
 /** Just past the `)` that closes a destination opened before md[k]: an `<address>` and a title quoted after a space are passed whole,
  *  escapes too, and parentheses nest; 0 when nothing closes it (no link). A regex finds each candidate, so a picture's base64 is one step.
- *  `closes` keeps the answer for each `(` the scan passed, which a scan from just after it would reach the same way, so a line of `](`
- *  that never close is scanned once. */
+ *  `closes` reuses the answer for each `(` already passed, so a line of `](` that never close is scanned once. */
 function close(md, k, closes) {
   if (md[k] !== '<' && closes.has(k - 1)) return closes.get(k - 1);
   if (md[k] === '<' && !(k = md.indexOf('>', k) + 1)) return 0;
