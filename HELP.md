@@ -582,9 +582,11 @@ flagged. They work the same in the WYSIWYG view and the raw source view:
 - **Ignore in This Document**: this document, in Markdown Midget and in VS Code
   with Code Spell Checker (cSpell), for you and for anyone you share it with. Word,
   Obsidian and other editors still flag the word. The word is saved in the document
-  itself, in a comment such as `<!-- cspell:ignore Hamill kubectl -->`: added to the
-  last `cspell:ignore` comment, or in a new one at the end. GitHub and other
-  Markdown viewers show nothing for the comment.
+  itself, in a comment such as `<!-- cspell:ignore Hamill kubectl -->`. The WYSIWYG
+  view adds it to the last `cspell:ignore` comment; the source view adds it only to
+  one that starts a line, or else puts it in a new comment at the end, and changes
+  nothing while the document ends inside a code block that isn't closed. GitHub and
+  other Markdown viewers show nothing for the comment.
   It is an ordinary edit, so **Ctrl+Z** takes it out, and the item is greyed out
   in a read-only document. To see the list or take a word out of it, edit the
   comment in the source view (**View ▸ Edit Markdown Source**).

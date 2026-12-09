@@ -56,16 +56,17 @@ internal static class IgnoreComments
         found.Count == 0 ? hits : hits.Where(h => !found.Any(d => h.Start >= d.Start && h.Start < d.End)).ToList();
 
     /// <summary>The source view's edit listing <paramref name="word"/>: after the words of the last cspell:ignore comment that starts a line,
-    /// else a new comment after the last line of text and a blank line, so it joins no list or paragraph. Null when listed already or would not read back.</summary>
+    /// else a new comment after the last line of text and a blank line, so it joins no list or paragraph. Null when listed already, when it would not read back, or in a fence left open at the end.</summary>
     public static (int At, string Text)? Insertion(string text, IReadOnlyList<(int Start, int End)> code, string word)
     {
         var found = Find(text, code);
         if (!Writable(word) || Words(text, found).Contains(word, StringComparer.OrdinalIgnoreCase)) return null;
         // Only one that starts a line is surely not code: the code ranges miss fences in quotes and lists, and indented code.
         if (found.FindLast(d => d.Ignore && (d.Start == 0 || text[d.Start - 1] == '\n')) is { Ignore: true } last) return (WordsEnd(text, last), " " + word);
-        // Before a fence left open at the end, which would take it in as code; above blank or indented last lines, which would indent it.
+        // In a fence left open at the end it would be code, and anywhere else it could move the user's text: no edit.
         var probe = text + "\n" + Comment(word);
-        var end = MarkdownCodeRanges.Find(probe).Find(r => r.End == probe.Length) is { End: > 0 } open ? open.Start : text.Length;
+        if (MarkdownCodeRanges.Find(probe).Exists(r => r.End == probe.Length)) return null;
+        var end = text.Length;   // above blank or indented last lines, which would indent it
         while (end > 0 && char.IsWhiteSpace(text[end - 1])) end--;
         var nl = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         var line = end == 0 ? -1 : text.IndexOf('\n', end);

@@ -209,8 +209,9 @@ under 1.0.0-rc3.
   `cspell:ignore`, `cspell:words`, `spell-checker:ignore` or `spellchecker:ignore`
   counts, in any case, words split by spaces or commas; other cSpell directives are
   ignored. Gap: the source view also reads one inside indented code, front matter, or a
-  code block inside a list or quote, so it writes only into one that starts a line. One C# reader (`Spelling/IgnoreComments.cs`) reads the
-  source view's text and the formatted view's raw `html` node values, which the editor
+  code block inside a list or quote, so it writes only into one that starts a line, and
+  not at all when the text ends in a code block left open. One C# reader
+  (`Spelling/IgnoreComments.cs`) reads the source view's text and the formatted view's raw `html` node values, which the editor
   hands over with each check; `SpellService` filters the words beside the dictionary and
   Ignore All. **Ignore in This Document** adds the word to the last `cspell:ignore`
   comment, or a new one at the end after a blank line, as one undoable edit: the source

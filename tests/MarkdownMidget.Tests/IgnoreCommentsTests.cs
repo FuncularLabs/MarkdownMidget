@@ -100,9 +100,7 @@ public class IgnoreCommentsTests : IDisposable
     [InlineData("- item\n\n    ", "- item\n\n<!-- cspell:ignore zork -->\n\n    ")]   // the last line indented, as Enter leaves it
     [InlineData("Text\n\n<!-- cspell:words w1 -->\n", "Text\n\n<!-- cspell:words w1 -->\n\n<!-- cspell:ignore zork -->\n")]
     [InlineData("Text\n\n```\n<!-- cspell:ignore fenced -->\n```\n", "Text\n\n```\n<!-- cspell:ignore fenced -->\n```\n\n<!-- cspell:ignore zork -->\n")]
-    [InlineData("Text\n\n```js\nx\n", "Text\n\n<!-- cspell:ignore zork -->\n\n```js\nx\n")]   // a fence left open at the end
-    [InlineData("```\nx\n```\n\n~~~\n", "```\nx\n```\n\n<!-- cspell:ignore zork -->\n\n~~~\n")]
-    [InlineData("```\nx", "<!-- cspell:ignore zork -->\n```\nx")]
+    [InlineData("1. Step one\n\n   ```bash\n   npm i\n   ```\n", "1. Step one\n\n   ```bash\n   npm i\n   ```\n\n<!-- cspell:ignore zork -->\n")]
     [InlineData("A\r\nB\r\n", "A\r\nB\r\n\r\n<!-- cspell:ignore zork -->\r\n")]
     [InlineData("A\r\nB", "A\r\nB\r\n\r\n<!-- cspell:ignore zork -->\r\n")]
     public void WithNoIgnoreCommentTheWordGoesInANewOneAfterTheLastLineOfText_OutsideCode_AndTheNextWordJoinsIt(string md, string expected)
@@ -113,6 +111,17 @@ public class IgnoreCommentsTests : IDisposable
         Assert.Equal(after.Replace("zork", "zork blorp"), again);
         Assert.Equal(["zork", "blorp"], SourceWords(again).TakeLast(2));
     }
+
+    [Theory]   // what the code ranges take for a fence left open at the end, nested or not, real or not: a comment anywhere could move text
+    [InlineData("Text\n\n```js\nx\n")]
+    [InlineData("```\nx")]
+    [InlineData("1. Step one\n\n   ```bash\n   npm i\n")]
+    [InlineData("- item\n  ```\n  code")]
+    [InlineData("Run this:\n```npm i```\nthen zork.\n")]
+    [InlineData("~~~\ncode\n~~~~\nThen zork.\n")]
+    [InlineData("```\nx\n```\n\n~~~\n")]
+    public void WhenTheTextEndsInWhatCouldBeAnOpenFence_TheSourceViewLeavesItAsItIs(string md) =>
+        Assert.Null(IgnoreComments.Insertion(md, MarkdownCodeRanges.Find(md), "zork"));
 
     [Theory]
     [MemberData(nameof(SharedCases))]
