@@ -38,7 +38,7 @@ const LINKISH = /[\\`!\]]/g;
 /** Markup no rendered character comes from, as [start, end) in order: `](destination "title")` and `][label]`, from a picture's `![`;
  *  none inside inline code or at an escaped bracket. One pass forward, so a line full of them stays linear. */
 function links(md) {
-  const out = [], unclosed = new Set();   // backtick run lengths with no run as long after them
+  const out = [], unclosed = new Set(), closes = new Map();   // backtick run lengths with no run as long after them; close()'s answers
   let pic = -1;
   LINKISH.lastIndex = 0;
   for (let m; (m = LINKISH.exec(md));) {
@@ -56,7 +56,7 @@ function links(md) {
       LINKISH.lastIndex = k < 0 ? i + n : k;
     } else if (md[i] === '!') { if (md[i + 1] === '[') pic = i; }   // a picture shows no text, so its alt text is markup too
     else {
-      const end = md[i + 1] === '(' ? close(md, i + 2) : md[i + 1] === '[' ? md.indexOf(']', i + 2) + 1 : 0;
+      const end = md[i + 1] === '(' ? close(md, i + 2, closes) : md[i + 1] === '[' ? md.indexOf(']', i + 2) + 1 : 0;
       if (end > 0) { out.push([pic >= 0 ? pic : i, end]); LINKISH.lastIndex = end; }
       pic = -1;
     }
@@ -66,17 +66,21 @@ function links(md) {
 
 const SPECIAL = /[\\"'()]/g;
 /** Just past the `)` that closes a destination opened before md[k]: an `<address>` and a title quoted after a space are passed whole,
- *  escapes too, and parentheses nest; 0 when nothing closes it (no link). A regex finds each candidate, so a picture's base64 is one step. */
-function close(md, k) {
+ *  escapes too, and parentheses nest; 0 when nothing closes it (no link). A regex finds each candidate, so a picture's base64 is one step.
+ *  `closes` reuses the answer for each `(` already passed, so a line of `](` that never close is scanned once. */
+function close(md, k, closes) {
+  if (md[k] !== '<' && closes.has(k - 1)) return closes.get(k - 1);
   if (md[k] === '<' && !(k = md.indexOf('>', k) + 1)) return 0;
+  const open = [];
   SPECIAL.lastIndex = k;
   for (let depth = 1, m; (m = SPECIAL.exec(md));) {
     const c = m[0], at = m.index;
     if (c === '\\') SPECIAL.lastIndex = at + 2;
-    else if (c === '(') depth++;
-    else if (c === ')') { if (!--depth) return at + 1; }
-    else if (/\s/.test(md[at - 1])) { const e = md.indexOf(c, at + 1); if (e < 0) return 0; SPECIAL.lastIndex = e + 1; }
+    else if (c === '(') { depth++; open.push(at); }
+    else if (c === ')') { if (!--depth) return at + 1; closes.set(open.pop(), at + 1); }
+    else if (/\s/.test(md[at - 1])) { const e = md.indexOf(c, at + 1); if (e < 0) break; SPECIAL.lastIndex = e + 1; }
   }
+  for (const at of open) closes.set(at, 0);
   return 0;
 }
 

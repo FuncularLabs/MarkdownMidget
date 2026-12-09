@@ -59,6 +59,25 @@ public class MarkdownCodeRangesTests
         Assert.Contains(prose, p => p.Contains("gamma"));
     }
 
+    [Theory]   // as CommonMark and the formatted view read them (C11)
+    [InlineData("~~~\ncode\n~~~~\nafter", "~~~\ncode\n~~~~")]                          // a longer closer of the same character closes
+    [InlineData("```npm i``` first\n\n```\ncode\n```\nafter", "```\ncode\n```")]      // backticks after an opener: inline code, no fence
+    [InlineData("---\ntitle: x\n```\n---\n\n```\ncode\n```\nafter", "```\ncode\n```")] // front matter holds no fence
+    public void Find_FencesAsTheFormattedViewReadsThem(string md, string fence)
+    {
+        var ranges = MarkdownCodeRanges.Find(md);
+        Assert.Contains(fence, ranges.Select(r => Cut(md, r).Trim()));
+        Assert.DoesNotContain(ranges, r => r.End == md.Length);   // "after" is prose
+    }
+
+    [Theory]   // the neighbours: what still opens or does not close
+    [InlineData("~~~\ncode\n```\nafter")]      // the other character does not close
+    [InlineData("````\ncode\n```\nafter")]     // nor does a shorter run
+    [InlineData("~~~~\ncode\n~~~\nafter")]
+    [InlineData("---\n```\nnot closed front matter")]
+    public void Find_StillOpenToTheEnd(string md) =>
+        Assert.Contains(MarkdownCodeRanges.Find(md), r => r.End == md.Length);
+
     [Fact]
     public void Find_EmptyAndNoCode()
     {

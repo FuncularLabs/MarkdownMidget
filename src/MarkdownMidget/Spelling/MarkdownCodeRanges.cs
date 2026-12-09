@@ -12,16 +12,21 @@ namespace MarkdownMidget.Spelling;
 /// </summary>
 internal static class MarkdownCodeRanges
 {
-    // Closed fences: ``` or ~~~ openers (up to 3 leading spaces per CommonMark),
-    // everything through the matching closer line.
+    // Closed fences: ``` or ~~~ openers (up to 3 leading spaces per CommonMark), whole runs, a backtick one with no backtick after
+    // it on its line (else it is inline code), everything through a closer of at least as many of the same character.
+    private const string Opener = @"^\s{0,3}(?<f>`{3,}(?=[^`\n]*$)|~{3,}(?!~))";
     private static readonly Regex FenceRx = new(
-        @"^\s{0,3}(`{3,}|~{3,}).*?$.*?^\s{0,3}\1`*\s*$",
+        Opener + @".*?$.*?^\s{0,3}\k<f>(?:(?<=`)`|(?<=~)~)*\s*$",
         RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.Compiled);
 
     // An opener with no closer (the user is mid-typing a code block): everything
     // from it to the end of the document is code.
-    private static readonly Regex OpenFenceRx = new(
-        @"^\s{0,3}(?:`{3,}|~{3,})", RegexOptions.Multiline | RegexOptions.Compiled);
+    private static readonly Regex OpenFenceRx = new(Opener, RegexOptions.Multiline | RegexOptions.Compiled);
+
+    // Front matter, which holds no fence: as micromark-extension-frontmatter reads it (editor-src/src/front-matter.js).
+    private static readonly Regex FrontMatterRx = new(
+        @"\A---[ \t]*(?:\r\n|\r(?!\n)|\n)(?:(?!---[ \t]*(?:[\r\n]|\z))[^\r\n]*(?:\r\n|\r(?!\n)|\n))*---[ \t]*(?=[\r\n]|\z)",
+        RegexOptions.Compiled);
 
     private static readonly Regex InlineRx = new(@"`[^`\r\n]+`", RegexOptions.Compiled);
 
@@ -31,11 +36,12 @@ internal static class MarkdownCodeRanges
         var ranges = new List<(int, int)>();
         if (string.IsNullOrEmpty(markdown)) return ranges;
 
-        foreach (Match m in FenceRx.Matches(markdown))
+        var body = FrontMatterRx.Match(markdown).Length;
+        foreach (Match m in FenceRx.Matches(markdown, body))
             ranges.Add((m.Index, m.Index + m.Length));
 
         // A dangling opener after the last closed fence exempts the rest of the doc.
-        var tail = ranges.Count == 0 ? 0 : ranges[^1].Item2;
+        var tail = ranges.Count == 0 ? body : ranges[^1].Item2;
         var open = OpenFenceRx.Match(markdown, tail);
         while (open.Success && InsideAny(ranges, open.Index))
             open = open.NextMatch();

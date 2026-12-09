@@ -9,14 +9,23 @@ testing before the stable release of the same number.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-09
+
+1.0.3 plus everything finished since: Ignore in This Document, Copy Picture, the view switch keeping your selection, and the fixes below.
+
 ### Added
 
-- **Right-clicking a misspelled word now offers Ignore in This Document**: the word is saved in the document itself, in a comment such as `<!-- cspell:ignore Hamill kubectl -->`, so it isn't flagged in Markdown Midget or in VS Code with Code Spell Checker (cSpell), for you or for anyone you share the file with; Word, Obsidian and other editors still flag it. GitHub and other Markdown viewers show nothing for the comment. The formatted view adds the word to the last `cspell:ignore` comment; the source view adds it only to one that starts a line, or else to a new comment at the end, and changes nothing while the document ends inside a code block that isn't closed; it is one undo step, and the item is greyed out in a read-only document. Comments you or others wrote by hand count too, starting `cspell:ignore`, `cspell:words`, `spell-checker:ignore` or `spellchecker:ignore`, but not inside a fenced code block or inline code, and the source view no longer flags the words in them. Markdown Midget reads a comment's words on any of its lines, but Code Spell Checker reads only those on the same line as `cspell:ignore` (or one of the others), so a shared file should keep them on that line. **Add to Dictionary** and **Ignore All** work as before, and **Ignore All** now has a tooltip saying it lasts in this window until it closes and isn't saved. Before, a word could only be ignored in one window until it closed, or added to the dictionary for every document on the PC.
+- **Right-clicking a misspelled word now offers Ignore in This Document**: the word is saved in the document itself, in a comment such as `<!-- cspell:ignore Hamill kubectl -->`, so it isn't flagged in Markdown Midget or in VS Code with Code Spell Checker (cSpell), for you or for anyone you share the file with; Word, Obsidian and other editors still flag it. GitHub and other Markdown viewers show nothing for the comment. The formatted view adds the word to the last `cspell:ignore` comment; the source view adds it only to one that starts a line, or else to a new comment at the end. While the document ends inside a comment that isn't closed, or, in the source view, inside a code block that isn't closed, nothing changes and the status bar says why; the formatted view adds the comment after such a code block, and saving closes the block. It is one undo step, and the item is greyed out in a read-only document and for a word with a comma or `>` in it, with a tooltip that says why. Comments you or others wrote by hand count too, starting `cspell:ignore`, `cspell:words`, `spell-checker:ignore` or `spellchecker:ignore`, but not inside a fenced code block or inline code, and the source view no longer flags the words in them. Markdown Midget reads a comment's words on any of its lines, but Code Spell Checker reads only those on the same line as `cspell:ignore` (or one of the others), so a shared file should keep them on that line. **Add to Dictionary** and **Ignore All** work as before, and **Ignore All** now has a tooltip saying it lasts in this window until it closes and isn't saved. Before, a word could only be ignored in one window until it closed, or added to the dictionary for every document on the PC.
 - **Right-clicking a picture now offers Copy Picture**: it copies the picture at its own size, or an SVG without one at the size it is shown, as a PNG that keeps transparency and as a plain bitmap for programs that don't read PNG, so it pastes into Paint, Word and the like. It works on pictures embedded in the document and on picture files beside it, in the formatted view and in Help; pictures from the web aren't covered, and the item is greyed out for them and for a picture that hasn't loaded.
 
 ### Changed
 
-- **Switching views now keeps your selection**: Ctrl+E, **View ▸ Edit Markdown Source** and the toolbar's view buttons select the same text in the view you switch to, or put the cursor in the same place, and scroll it into view. In the Markdown source view the selection sits inside the symbols around the text, such as the `**` of bold or the brackets of a link. Going back, an end of the selection that sits on symbols alone, such as a link's address, moves to the nearest text, so a selection of nothing but symbols becomes a cursor. A selection in a table becomes a cursor at the start of its row, and a selected picture, rule or diagram becomes a cursor on its line. Before, the cursor went to the start of the document every time you switched.
+- **Switching views now keeps your selection**: Ctrl+E, **View ▸ Edit Markdown Source** and the toolbar's view buttons select the same text in the view you switch to, or put the cursor in the same place, and scroll it into view. In the Markdown source view the selection sits inside the symbols around the text, such as the `**` of bold or the brackets of a link. Going back, an end of the selection that sits on symbols alone, such as a link's address, moves to the nearest text, so a selection of nothing but symbols becomes a cursor. A selection in a table becomes a cursor at the start of its row, and a selected picture, rule or diagram becomes a cursor on its line. It stays quick on a very long line, even one full of links that are never closed. Before, the cursor went to the start of the document every time you switched.
+
+### Fixed
+
+- **The Markdown source view's spell check now finds code blocks as the formatted view does**: a block opened with `~~~` and closed with `~~~~`, a line that starts with inline code in three backticks (such as ` ```npm i``` `), and front matter with a line of backticks in it no longer make the rest of the document count as code, so its words are checked again with **View ▸ Skip Spell Check in Code** on, and a block opened with `~~~~` no longer ends at a shorter `~~~`. Before, the source view skipped those words.
+- **Tests of the updater's recovery no longer depend on the clock**: two tests of how an interrupted update puts a program back could fail on a busy machine. They now check which steps ran instead of timing them. The updater is unchanged by this.
 
 ## [1.0.3] - 2026-10-14
 
@@ -1557,7 +1566,8 @@ hands-on testing before dropping the prerelease flag for 0.2.0 stable.
 - **Formatting marks** toggle (¶ / ↵ / →).
 - Single-file `.exe` distribution.
 
-[Unreleased]: https://github.com/FuncularLabs/MarkdownMidget/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/FuncularLabs/MarkdownMidget/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/FuncularLabs/MarkdownMidget/releases/tag/v1.1.1
 [1.0.3]: https://github.com/FuncularLabs/MarkdownMidget/releases/tag/v1.0.3
 [1.0.2]: https://github.com/FuncularLabs/MarkdownMidget/releases/tag/v1.0.2
 [1.0.1]: https://github.com/FuncularLabs/MarkdownMidget/releases/tag/v1.0.1

@@ -261,18 +261,16 @@ public class SameFileTests : IDisposable
         var parked = Write("app.exe.old", "the working version");
         var staged = Write("staged.exe", "the new version");
 
-        var clock = Stopwatch.StartNew();
+        var reachedStagedMove = false;
         Assert.Equal(UpdateService.Recovery.VerifiedCopyAlreadyThere,
-                     UpdateService.PutSomethingBack(target, parked, staged));
-        clock.Stop();
+                     UpdateService.PutSomethingBack(target, parked, staged,
+                                                    () => reachedStagedMove = true));
 
         Assert.Equal("the new version", File.ReadAllText(target));
         Assert.Equal("the working version", File.ReadAllText(parked));
-        // Recognised up front rather than after both retry loops have spent 600ms
-        // trying renames that cannot succeed against a sibling's fresh install. The
-        // final look-again would return the same answer, so this is the one thing that
-        // distinguishes the two — hence a clock, with a wide margin.
-        Assert.True(clock.ElapsedMilliseconds < 400, $"took {clock.ElapsedMilliseconds}ms");
+        // The final look-again gives the same answer, so the hook, not the answer,
+        // tells the two apart: the early check must settle it before any rename.
+        Assert.False(reachedStagedMove, "the early check should have answered first");
     }
 
     [Fact]
@@ -401,6 +399,26 @@ public class SameFileTests : IDisposable
     }
 
     [Fact]
+    public void Recovery_JudgesWhatIsAlreadyThereBeforeAnyRename()
+    {
+        // The verified copy is already at the target when the recovery starts, so the
+        // first check settles it. Reaching the staged-move step would mean the
+        // rollback renames were tried against a file somebody else just wrote.
+        var target = Write("app.exe", "the new version");
+        var parked = Write("app.exe.old", "the working version");
+        var staged = Write("staged.exe", "the new version");
+        using var stuckOld = new FileStream(parked, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var reachedStagedMove = false;
+        Assert.Equal(UpdateService.Recovery.VerifiedCopyAlreadyThere,
+                     UpdateService.PutSomethingBack(target, parked, staged,
+                                                    () => reachedStagedMove = true));
+
+        Assert.False(reachedStagedMove, "the early check should have answered first");
+        Assert.Equal("the new version", File.ReadAllText(target));
+    }
+
+    [Fact]
     public void Recovery_LooksAgainBeforeCallingItACatastrophe()
     {
         // Both loops together take about 600ms, and a sibling landing its install
@@ -411,15 +429,24 @@ public class SameFileTests : IDisposable
         var parked = Write("app.exe.old", "the working version");
         var staged = Write("staged.exe", "the new version");
 
-        // Only the old copy is held, so the rollback can't work. The staged move then
-        // fails the way it does in production — the name is taken — rather than by
-        // being locked, which would also stop us reading the bytes to compare.
+        // Only the old copy is held, so the rollback can't work. The file lands after
+        // the early check and before the staged move, so that move fails the way it
+        // does in production — the name is taken — rather than by being locked, which
+        // would also stop us reading the bytes to compare.
         using var stuckOld = new FileStream(parked, FileMode.Open, FileAccess.Read, FileShare.None);
-        using var sibling = new Timer(_ => File.WriteAllText(target, "the new version"),
-                                      null, TimeSpan.FromMilliseconds(100), Timeout.InfiniteTimeSpan);
+        var landed = 0;
 
         Assert.Equal(UpdateService.Recovery.VerifiedCopyAlreadyThere,
-                     UpdateService.PutSomethingBack(target, parked, staged));
+                     UpdateService.PutSomethingBack(target, parked, staged, () =>
+                     {
+                         landed++;
+                         File.WriteAllText(target, "the new version");
+                     }));
+
+        Assert.Equal(1, landed);
+        Assert.Equal("the new version", File.ReadAllText(target));
+        // Nothing of ours was moved: both copies are still beside it.
+        Assert.True(File.Exists(parked) && File.Exists(staged));
     }
 
     [Fact]

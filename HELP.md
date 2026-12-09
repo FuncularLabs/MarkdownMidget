@@ -584,11 +584,13 @@ flagged. They work the same in the WYSIWYG view and the raw source view:
   Obsidian and other editors still flag the word. The word is saved in the document
   itself, in a comment such as `<!-- cspell:ignore Hamill kubectl -->`. The WYSIWYG
   view adds it to the last `cspell:ignore` comment; the source view adds it only to
-  one that starts a line, or else puts it in a new comment at the end, and changes
-  nothing while the document ends inside a code block that isn't closed. GitHub and
+  one that starts a line, or else puts it in a new comment at the end. While the
+  document ends inside a comment that isn't closed, or, in the source view, inside
+  a code block that isn't closed, nothing changes and the status bar says why. GitHub and
   other Markdown viewers show nothing for the comment.
-  It is an ordinary edit, so **Ctrl+Z** takes it out, and the item is greyed out
-  in a read-only document. To see the list or take a word out of it, edit the
+  It is an ordinary edit, so **Ctrl+Z** takes it out. The item is greyed out in a
+  read-only document and for a word with a comma or `>` in it, and its tooltip says
+  why. To see the list or take a word out of it, edit the
   comment in the source view (**View ▸ Edit Markdown Source**).
 - **Ignore All**: this window, until you close it. Nothing is saved.
 
