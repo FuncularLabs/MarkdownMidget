@@ -194,6 +194,51 @@ under 1.0.0-rc3.
   The catch: GitHub still shows the code. The portable route stays a separate `.svg`
   file next to the document, referenced as `![alt](images/x.svg)`.
 
+### Words to ignore, kept in the document — queued for the next release
+
+- **A word should be markable as correct for one document only**: not added to the
+  dictionary every other document uses, and not flagged for anyone the document is
+  shared with. Word users have long asked for this. Today **Add to Dictionary** writes
+  to the app's private `%LocalAppData%\MarkdownMidget\dictionary.txt`, which applies to
+  every document, and **Ignore All** lasts for the session only (both in
+  `src/MarkdownMidget/Spelling/SpellService.cs`; the menu is in `MainWindow.Spell.cs`).
+
+  Proposed: the words live in the document, in an HTML comment in the syntax of cSpell
+  (the Code Spell Checker extension for VS Code): `<!-- cspell:ignore Hamill kubectl -->`.
+  GitHub and other renderers show nothing for it, VS Code users with cSpell get the same
+  result from the same file, and it travels with the document, which is the point.
+  - **Reading.** Every closed `<!-- … -->` comment whose text starts with `cspell:ignore`,
+    `cspell:words`, `spell-checker:ignore` or `spellchecker:ignore` counts; its words are
+    separated by spaces or commas and may run over several lines. The list is per
+    document, ignores case as the app's dictionary does, and is filtered alongside the
+    dictionary and the Ignore All words. A comment inside a code fence or inline code
+    doesn't count, and other cSpell directives (`cspell:disable` and so on) are ignored.
+  - **Writing.** A new right-click item, **Ignore in This Document**, beside the other
+    two in both views, adds the word to one comment at the end of the document, creating
+    it if there is none. It is an ordinary edit (one undo step, the document marked
+    changed), so it is disabled when the document is read-only.
+  - **Seeing it.** The formatted view already keeps HTML comments byte for byte on save
+    but draws them as nothing: DOMPurify with `editor-src/src/sanitize.js`'s options turns
+    the comment into an empty string inside an inline `mdm-html` atom (`html-render.js`).
+    So the list is seen, and a word removed, in the Markdown source view; a list editor
+    is out of scope for the first version. The source view's spell pass skips only code
+    (`MarkdownCodeRanges.cs`), so it would flag "cspell" in the comment; it must skip
+    directive comments too.
+
+  Limits: only Markdown Midget and cSpell-aware editors honour the list; Word, Google
+  Docs and the like don't. A word written into the comment must read back as the same
+  word the checker flagged; for words with apostrophes or hyphens the implementer
+  settles the rule with a test. Rejected: a YAML front matter key, because GitHub shows
+  front matter as a table at the top, and adding it to a file that had none changes how
+  the file renders elsewhere. Defaults taken, for Paul to overrule: the cSpell syntax
+  over a Midget-only one; `cspell:ignore` over `cspell:words` when writing; the comment
+  at the end, not the top; the wording "Ignore in This Document". Rough size: 80–120
+  lines of product code (a pure C# reader and writer for the comments, the filter in
+  `SpellService`, the menu item, the source-view skip, and a small editor command that
+  adds or updates the comment in one transaction in the formatted view) and about 200
+  lines of tests; HELP.md's Spell check section and the test plan rows come with it. No
+  blocking factors found. Not started; raised 2026-12-08.
+
 ### Cursor and selection colours — theme variables
 
 **Done 2026-10-08 (1.0.1-beta1)**, both items: `--mdm-caret`, `--mdm-selection-bg`,
