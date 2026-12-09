@@ -746,6 +746,34 @@ Open `copy-image.md` from your working copy of the documents, so the `copy-image
 - **Expected:** In step 1 each menu starts with suggestions for the word you clicked, such as *receive* and *occasionally*, then **Add to Dictionary** and **Ignore All**. In step 2 the menu has only **Cut**, **Copy**, **Paste** and **Select All**. Step 3 gives the same menus.
 - **Type:** Both. Automated: `SourceEditorTests.HitTestOverTextReturnsTheOffsetOfTheCharacterUnderThePoint`, `SourceEditorTests.ARightClickOnASquiggledWordInThePaddedSourceViewFindsThatWord` and `SourceEditorTests.APointInThePaddingOfAScrolledViewTakesTheNearestVisibleLine`. Human: the real pointer and the WPF menu.
 
+### IGN — Words ignored in the document
+
+Open a copy of `ignore-words.md`. View ▸ Spell Check is on for every row.
+
+#### IGN-01 Ignore in This Document, in both views, clears the word at once and is one undo step
+- **Change:** Added: "Right-clicking a misspelled word now offers Ignore in This Document" · **Documents:** a copy of `ignore-words.md` · **Settings:** formatted view, View ▸ Skip Spell Check in Code on
+1. Open the copy. Right-click **Zorblax** in case 1 and hover over **Add to Dictionary**, **Ignore in This Document** and **Ignore All** in turn. Choose **Ignore in This Document**, then press Ctrl+Z and Ctrl+Y.
+2. Press Ctrl+E. Right-click **Quibbleton** in case 2 and choose **Ignore in This Document**. Press Ctrl+Z and Ctrl+Y. Turn **View ▸ Skip Spell Check in Code** off, then on again.
+3. In the source view, delete `Glimmerquay` from its comment, wait for the squiggles, then press Ctrl+Z.
+4. Choose **File ▸ New** and type `Frobnitz grumple`. Right-click **Frobnitz** and choose **Ignore in This Document**. Press Ctrl+E.
+- **Expected:** In step 1 the three items sit together under the suggestions in that order, and the tooltips say: the dictionary as before; saved in this document, so it applies wherever the file is opened, including by other people; and this window until it closes, not saved. Zorblax loses its squiggle at once and the title bar shows the document changed; Ctrl+Z brings the squiggle back and Ctrl+Y takes it away. In step 2 the source view's last comment reads `<!-- cspell:ignore Flumpwhistle Zorblax Quibbleton -->`, the other comments are as they were, and Ctrl+Z takes out only ` Quibbleton`. No text inside the three comments at the end is squiggled with the code setting on or off; with it off, the code block in case 4 is checked as before. In step 3 Glimmerquay in case 3 is squiggled once deleted and clear again after Ctrl+Z. In step 4 the source view shows `Frobnitz grumple`, a blank line and `<!-- cspell:ignore Frobnitz -->`, and only "grumple" is squiggled.
+- **Type:** Both. Automated: `ignore-words.test.mjs` "the word goes into the last comment as one undo step, the document is changed, and the save changes nothing else (AC2, AC4)", "with no comment, the word goes in a new one at the end after a blank line, in place of the trailing empty paragraph (AC2)" and "typing just before, right beside the comment, stays a separate undo step (AC2)"; `IgnoreCommentsTests.ANewWordGoesAtTheEndOfTheLastIgnoreCommentOutsideCode`, `IgnoreCommentsTests.WithNoIgnoreCommentTheWordGoesInANewOneAtTheEndAfterABlankLine` and `IgnoreCommentsTests.TheSourceViewDropsHitsInsideADirectiveComment_AndKeepsProseAndOtherComments`. Human: the menu, its tooltips, the bridge between the two halves, and undo in the window.
+
+#### IGN-02 The words travel with the file, and the list follows the document open
+- **Change:** Added: "Right-clicking a misspelled word now offers Ignore in This Document" · **Documents:** the copy from IGN-01, and the original `ignore-words.md` · **Settings:** formatted view
+1. Save the copy. Close the window, open the copy again, and press Ctrl+E.
+2. Choose **File ▸ Open** and open the original `ignore-words.md` in the same window.
+3. Open the saved copy in VS Code with the Code Spell Checker extension, if you have it. Otherwise put it in a GitHub repository or gist and view it there.
+- **Expected:** In step 1 Zorblax and Quibbleton are clear in both views, as Glimmerquay, vexnoodle and Trundlewick are; Snorkfest is still squiggled, and the comments read exactly as they did before the save. In step 2 Zorblax and Quibbleton are squiggled again. In step 3 Code Spell Checker flags none of the listed words, or GitHub shows nothing at all for the comments.
+- **Type:** Both. Automated: `IgnoreCommentsTests.BothViewsReadTheSameWords_FourPrefixesAnyCase_NotFromCodeUnclosedOrOtherDirectives` (with `ignore-words.test.mjs` "the editor hands the host each comment as written, and none from code, with code checked or not (AC1)" on the same table), `IgnoreCommentsTests.TheDocumentsWordsAreKnownInAnyCaseAndReplacedAtEachCheck_IgnoreAllAndTheDictionaryStayAsTheyWere`, and `ignore-words.test.mjs` "a directive comment survives an edit elsewhere and the save or switch after it, byte for byte (AC4)". Human: the save in the window, Code Spell Checker and GitHub.
+
+#### IGN-03 A read-only document can't take the word; the other two items still work
+- **Change:** Added: "Right-clicking a misspelled word now offers Ignore in This Document" · **Documents:** the original `ignore-words.md` · **Settings:** formatted view, **Edit ▸ Read Only** on
+1. Right-click **Zorblax** and hover over **Ignore in This Document**. Press Ctrl+E and do the same.
+2. Choose **Ignore All**.
+- **Expected:** In both views **Ignore in This Document** is greyed out, and its tooltip ends by saying the document is read-only. **Ignore All** clears the squiggle, and the title bar does not show the document changed.
+- **Type:** Human. Nothing automated drives the window's menu.
+
 ### PERF — Opening performance
 
 #### PERF-01 No stall on the first edit after opening
@@ -2515,6 +2543,9 @@ SEL-01 to SEL-04 only: Paul's human results, reported 2026-12-08. Build 1957 is 
 | MENU-01 | | | |
 | SPL-01 | | | |
 | SPL-02 | | | |
+| IGN-01 | | | |
+| IGN-02 | | | |
+| IGN-03 | | | |
 | PERF-01 | | | |
 | PERF-02 | | | |
 | SWT-01 | | | |

@@ -1,0 +1,20 @@
+{
+  "about": "Words to ignore kept in the document (IgnoreComments.cs). Each case: a document, the raw HTML values the formatted view hands the host for it (spell-extract.js), and the words both views read. ignore-words.test.mjs checks html against the shipped editor; IgnoreCommentsTests reads words from md and from html with the one C# reader.",
+  "cases": [
+    { "name": "a block comment", "md": "Intro Hamill\n\n<!-- cspell:ignore Hamill kubectl -->\n", "html": ["<!-- cspell:ignore Hamill kubectl -->"], "words": ["Hamill", "kubectl"] },
+    { "name": "any case, commas", "md": "<!-- CSpell:Words alpha,beta, gamma -->\n\nText\n", "html": ["<!-- CSpell:Words alpha,beta, gamma -->"], "words": ["alpha", "beta", "gamma"] },
+    { "name": "over several lines", "md": "Text\n\n<!--\n  spell-checker:ignore one\n  two,\n  three\n-->\n", "html": ["<!--\n  spell-checker:ignore one\n  two,\n  three\n-->"], "words": ["one", "two", "three"] },
+    { "name": "inline, in a list item", "md": "- An item <!-- spellchecker:ignore inl --> here\n", "html": ["<!-- spellchecker:ignore inl -->"], "words": ["inl"] },
+    { "name": "several comments", "md": "<!-- cspell:ignore a1 -->\n\nText\n\n<!--cspell:words b1-->\n", "html": ["<!-- cspell:ignore a1 -->", "<!--cspell:words b1-->"], "words": ["a1", "b1"] },
+    { "name": "two in one value", "md": "<!-- cspell:ignore first --><!-- cspell:ignore second -->\n", "html": ["<!-- cspell:ignore first --><!-- cspell:ignore second -->"], "words": ["first", "second"] },
+    { "name": "in a code fence", "md": "```\n<!-- cspell:ignore fenced -->\n```\n", "html": [], "words": [] },
+    { "name": "in inline code", "md": "Use `<!-- cspell:ignore spanned -->` here.\n", "html": [], "words": [] },
+    { "name": "unclosed", "md": "Text\n\n<!-- cspell:ignore never closed\n\nmore\n", "html": ["<!-- cspell:ignore never closed\n\nmore\n"], "words": [] },
+    { "name": "an unclosed one swallows the next", "md": "a\n<!-- open\n\nb <!-- cspell:ignore swallowed --> d\n", "html": ["<!-- open\n\nb <!-- cspell:ignore swallowed --> d"], "words": [] },
+    { "name": "running text ends at a blank line", "md": "a <!-- b\n\nc <!-- cspell:ignore later --> d\n", "html": ["<!-- cspell:ignore later -->"], "words": ["later"] },
+    { "name": "escaped", "md": "\\<!-- cspell:ignore escaped -->\n", "html": [], "words": [] },
+    { "name": "other directives", "md": "<!-- cspell:disable -->\n\n<!-- cspell:ignored nope -->\n\n<!-- note cspell:ignore nor -->\n\n<!-- cspell:enable -->\n", "html": ["<!-- cspell:disable -->", "<!-- cspell:ignored nope -->", "<!-- note cspell:ignore nor -->", "<!-- cspell:enable -->"], "words": [] },
+    { "name": "an empty comment first", "md": "a <!--> b <!-- cspell:ignore after --> c\n", "html": ["<!-->", "<!-- cspell:ignore after -->"], "words": ["after"] },
+    { "name": "inside other HTML", "md": "<div>\n<!-- cspell:ignore inner -->\n</div>\n", "html": ["<div>\n<!-- cspell:ignore inner -->\n</div>"], "words": ["inner"] }
+  ]
+}

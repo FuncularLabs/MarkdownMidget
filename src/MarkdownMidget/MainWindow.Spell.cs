@@ -37,6 +37,7 @@ public partial class MainWindow
     {
         public string Plain { get; set; } = string.Empty;
         public List<SegDto> Segs { get; set; } = new();
+        public List<string> Html { get; set; } = new();
     }
 
     private sealed class SegDto
@@ -196,12 +197,16 @@ public partial class MainWindow
         if (_sourceMode)
         {
             var text = SourceBox.Text;
-            var results = await _spellService.CheckAsync(text);
+            // A directive comment lists this document's words, and its own text is not prose, code skipped or not.
+            var code = text.Contains("<!--", StringComparison.Ordinal) ? MarkdownCodeRanges.Find(text) : null;
+            var directives = code is null ? [] : IgnoreComments.Find(text, code);
+            _spellService.SetDocumentWords(IgnoreComments.Words(text, directives));
+            var results = IgnoreComments.Outside(await _spellService.CheckAsync(text), directives);
             if (!ReferenceEquals(SourceBox.Text, text) && SourceBox.Text != text)
                 return; // text changed while checking; the pending re-run handles it
             if (_skipCodeSpell && results.Count > 0)
             {
-                var code = MarkdownCodeRanges.Find(text);
+                code ??= MarkdownCodeRanges.Find(text);
                 if (code.Count > 0)
                     results = results.Where(r => !code.Any(c => r.Start >= c.Start && r.Start < c.End)).ToList();
             }
@@ -228,6 +233,7 @@ public partial class MainWindow
         if (payload is null) return;
         lap = TimingLog.Lap("spell", "deserialize", lap);
 
+        _spellService.SetDocumentWords(IgnoreComments.Words(payload.Html));
         var hits = await _spellService.CheckAsync(payload.Plain);
         lap = TimingLog.Lap("spell", "check", lap);
         var segments = payload.Segs
@@ -465,13 +471,43 @@ public partial class MainWindow
         });
         add.ToolTip = "Stored privately in Markdown Midget's own dictionary — the Windows dictionary is not modified.";
         items.Add(add);
-        items.Add(MakeItem("_Ignore All", () =>
+        var source = _sourceMode;
+        var here = MakeItem("Ignore in This Doc_ument", () => _ = IgnoreInDocumentAsync(click.Word, source));
+        here.IsEnabled = !_readOnly && IgnoreComments.Writable(click.Word);
+        here.ToolTip = "Saved in this document, in a cSpell comment, so it applies wherever the file is opened, including by other people."
+                       + (_readOnly ? " The document is read-only." : "");
+        ToolTipService.SetShowOnDisabled(here, true);
+        items.Add(here);
+        var ignore = MakeItem("_Ignore All", () =>
         {
             _spellService.IgnoreAll(click.Word);
             RequestSpellCheckSoon();
-        }));
+        });
+        ignore.ToolTip = "Ignored in this window until it closes. Not saved.";
+        items.Add(ignore);
         if (trailingSeparator) items.Add(new Separator());
         return items;
+    }
+
+    /// <summary>Lists the word in the document's own cSpell comment (<see cref="IgnoreComments"/>): one undoable edit, in the view
+    /// the menu was built in. The next check reads it back.</summary>
+    private async Task IgnoreInDocumentAsync(string word, bool source)
+    {
+        var gen = _spellGeneration;
+        if (_readOnly || _sourceMode != source) return;
+        if (source)
+        {
+            var text = SourceBox.Text;
+            if (IgnoreComments.Insertion(text, MarkdownCodeRanges.Find(text), word) is { } add)
+                SourceBox.ApplyEdits([new FindEngine.Edit(add.At, 0, add.Text)]);
+        }
+        else if (_editorReady && await RunEditorAsync("window.MDM.htmlComments()") is { } json
+                 && gen == _spellGeneration && !_readOnly && !_sourceMode   // the same document, still editable, in this view
+                 && IgnoreComments.Update(JsonSerializer.Deserialize<List<string>>(json) ?? [], word) is { } edit)
+        {
+            await RunEditorAsync($"window.MDM.ignoreInDocument({JsLiteral(edit.Expected ?? "")}, {JsLiteral(edit.Value)})");
+        }
+        RequestSpellCheckSoon();
     }
 
     /// <summary>WPF menu headers eat a single underscore as a mnemonic marker.</summary>

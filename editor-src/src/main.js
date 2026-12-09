@@ -12,6 +12,7 @@ import { documentFontPx } from './mermaid-look.js';
 import { getScrollAnchor, restoreScrollAnchor } from './scroll-anchor.js';
 import { setSpellRanges, beginSpellCheck, misspellingAt } from './spell-decorate.js';
 import { extractSpellText } from './spell-extract.js';
+import { ignoreTransaction } from './spell-ignore.js';
 import { SEPARATOR } from './spell-separator.js';
 import {
   findReset as fReset, findNext as fNext, findPrev as fPrev, findClear as fClear,
@@ -699,6 +700,14 @@ const MDM = {
   // Fresh check results as [{from,to}] ProseMirror ranges.
   setSpellRanges(ranges) {
     if (editorView) setSpellRanges(editorView, ranges || []);
+  },
+
+  // Ignore in This Document (spell-ignore.js): the comments as getSpellText hands them over, then the host's edit.
+  htmlComments() { return editorView ? JSON.stringify(extractSpellText(editorView.state.doc, false).html) : null; },
+  ignoreInDocument(expected, value) {
+    const tr = editorView && ignoreTransaction(editorView.state, expected, value);
+    if (tr) editorView.dispatch(tr);
+    return !!tr;
   },
 
   // Delete a repeated word together with the separator in front of it. The gap

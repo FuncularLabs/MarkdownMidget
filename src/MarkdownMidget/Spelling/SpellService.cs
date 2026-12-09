@@ -15,7 +15,7 @@ namespace MarkdownMidget.Spelling;
 /// <c>ISpellChecker::Add</c> — that writes into the user's OS-wide custom
 /// dictionary — and instead filter results against our own word list, stored at
 /// %LocalAppData%\MarkdownMidget\dictionary.txt. "Ignore All" words live only for
-/// the session.
+/// the session, and the document's own words to ignore only while it is open.
 ///
 /// All COM access is serialized onto worker threads via a semaphore; the checker
 /// is created lazily on first use. Results come back as [start, length) ranges
@@ -32,6 +32,7 @@ internal sealed class SpellService
     private readonly object _sync = new();
     private readonly HashSet<string> _dictionary = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _ignored = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _document = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly string _dictionaryPath;
 
@@ -172,9 +173,16 @@ internal sealed class SpellService
         lock (_sync) _ignored.Add(word.Trim());
     }
 
+    /// <summary>The words the open document's own comments list (<see cref="IgnoreComments"/>), read afresh before each check.</summary>
+    public void SetDocumentWords(IEnumerable<string> words)
+    {
+        var set = new HashSet<string>(words, StringComparer.OrdinalIgnoreCase);
+        lock (_sync) _document = set;
+    }
+
     public bool IsKnown(string word)
     {
-        lock (_sync) return _dictionary.Contains(word) || _ignored.Contains(word);
+        lock (_sync) return _dictionary.Contains(word) || _ignored.Contains(word) || _document.Contains(word);
     }
 
     // ---- engine core (worker thread; serialized by _gate) ----

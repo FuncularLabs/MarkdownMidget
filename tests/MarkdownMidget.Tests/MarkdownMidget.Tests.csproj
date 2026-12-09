@@ -68,6 +68,9 @@
           Link="replace-templates.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\editor-src\test\fixtures\regex-constructs.json"
           Link="regex-constructs.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Words to ignore kept in the document: ignore-words.test.mjs reads it too. -->
+    <None Include="..\..\editor-src\test\fixtures\ignore-comments.json"
+          Link="ignore-comments.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The Find dialog's two halves, so a test can read the access keys and the
          tooltips they declare. Nothing here compiles them; they are read as text. -->
     <None Include="..\..\src\MarkdownMidget\FindDialog.xaml"

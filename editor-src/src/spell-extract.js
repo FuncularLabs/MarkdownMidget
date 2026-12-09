@@ -8,15 +8,19 @@
 // what makes "Skip Spell Check in Code" exact rather than heuristic. A "\n" gap
 // is inserted between blocks and around skipped runs so the checker never sees
 // two unrelated fragments glued into one fake word.
+//
+// `html` is the raw text of each html node holding a comment, for the host to read the document's words to ignore from
+// (IgnoreComments.cs). Code holds no html node, so none comes from code.
 
 /**
  * @param {Node} doc ProseMirror document
  * @param {boolean} includeCode when true, code text is checked too
- * @returns {{plain: string, segs: {plainStart:number, pmPos:number, len:number}[]}}
+ * @returns {{plain: string, segs: {plainStart:number, pmPos:number, len:number}[], html: string[]}}
  */
 export function extractSpellText(doc, includeCode) {
   let plain = '';
   const segs = [];
+  const html = [];
   let needGap = false;
 
   const pushText = (text, pos) => {
@@ -43,9 +47,11 @@ export function extractSpellText(doc, includeCode) {
       const isCode = node.marks.some((m) => m.type.name === 'inlineCode');
       if (isCode && !includeCode) { needGap = true; return undefined; }
       pushText(node.text, pos);
+    } else if (node.type.name === 'html' && String(node.attrs.value).includes('<!--')) {
+      html.push(String(node.attrs.value));
     }
     return undefined;
   });
 
-  return { plain, segs };
+  return { plain, segs, html };
 }
