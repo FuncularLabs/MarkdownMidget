@@ -117,11 +117,58 @@ public class IgnoreCommentsTests : IDisposable
     [InlineData("```\nx")]
     [InlineData("1. Step one\n\n   ```bash\n   npm i\n")]
     [InlineData("- item\n  ```\n  code")]
-    [InlineData("Run this:\n```npm i```\nthen zork.\n")]
-    [InlineData("~~~\ncode\n~~~~\nThen zork.\n")]
     [InlineData("```\nx\n```\n\n~~~\n")]
-    public void WhenTheTextEndsInWhatCouldBeAnOpenFence_TheSourceViewLeavesItAsItIs(string md) =>
-        Assert.Null(IgnoreComments.Insertion(md, MarkdownCodeRanges.Find(md), "zork"));
+    [InlineData("Text\n\n<!-- open\n")]                 // a comment left open would take the new one into it (C7)
+    [InlineData("Text\r\n\r\n<!-- open\r\nstill open")]
+    public void WhenTheTextEndsInAnOpenFenceOrComment_TheSourceViewLeavesItAsItIsAndSaysWhy(string md)
+    {
+        var code = MarkdownCodeRanges.Find(md);
+        Assert.Null(IgnoreComments.Insertion(md, code, "zork"));
+        Assert.Equal(IgnoreComments.NotReadNote, IgnoreComments.NoEditNote(IgnoreComments.Words(md, IgnoreComments.Find(md, code)), "zork"));
+    }
+
+    [Theory]   // none of these ends in an open block, as the formatted view reads them (C11)
+    [InlineData("Run this:\n```npm i```\nthen zork.\n")]                     // backticks in the info string: inline code, no fence
+    [InlineData("```npm i``` first\n\n```\ncode\n```\n")]                   // and a bare fence after it opens, not closes
+    [InlineData("~~~\ncode\n~~~~\nThen zork.\n")]                            // a longer closer closes
+    [InlineData("---\ntitle: x\n```\n---\n\nText zork\n")]                   // front matter is not markdown
+    [InlineData("---\r\ntitle: x\r\n```\r\n---\r\n\r\nText zork\r\n")]
+    [InlineData("a <!-- b\n")]                                               // running text: the blank line ends it
+    public void TextThatEndsOutsideAnyBlock_GetsTheNewComment(string md)
+    {
+        var nl = md.Contains("\r\n") ? "\r\n" : "\n";
+        Assert.Equal(md + nl + "<!-- cspell:ignore zork -->" + nl, Apply(md, IgnoreComments.Insertion(md, MarkdownCodeRanges.Find(md), "zork")));
+    }
+
+    [Fact]
+    public void TheFormattedViewAddsNoCommentAfterOneLeftOpen_AndSaysWhy()
+    {
+        string[] html = ["<!-- cspell:ignore a1 -->", "<!-- open\n\nmore\n"];   // an html block left open runs to the end
+        Assert.Equal(("<!-- cspell:ignore a1 -->", "<!-- cspell:ignore a1 zork -->"), IgnoreComments.Update(html, "zork"));
+        Assert.Null(IgnoreComments.Update(["<!-- cspell:words w1 -->", "<!-- open\n"], "zork"));
+        Assert.Equal(IgnoreComments.NotReadNote, IgnoreComments.NoEditNote(IgnoreComments.Words(["<!-- open\n"]), "zork"));
+        Assert.Equal((null, "<!-- cspell:ignore zork -->"), IgnoreComments.Update(["<!-- closed -->", "<br>"], "zork"));
+    }
+
+    [Theory]   // the item is greyed out for a word that can't be written, and its tooltip says why (C8)
+    [InlineData("a,b", false, true)]
+    [InlineData("x>", false, true)]
+    [InlineData("zork", false, false)]
+    [InlineData("zork", true, false)]
+    public void TheItemsTooltipSaysWhyItIsGreyedOut(string word, bool readOnly, bool unwritable)
+    {
+        var tip = MainWindow.IgnoreInDocumentTip(word, readOnly);
+        Assert.StartsWith("Saved in this document", tip);
+        Assert.Equal(unwritable, tip.Contains("a comma or a >", StringComparison.Ordinal));
+        Assert.Equal(readOnly, tip.EndsWith("The document is read-only.", StringComparison.Ordinal));
+    }
+
+    [Theory]   // the item is greyed out for these, and a word already listed is not flagged: no note
+    [InlineData("a,b")]
+    [InlineData("x>")]
+    [InlineData("Hamill")]
+    public void NoNoteWhenTheWordCantBeWrittenOrIsListedAlready(string word) =>
+        Assert.Null(IgnoreComments.NoEditNote(["hamill"], word));
 
     [Theory]
     [MemberData(nameof(SharedCases))]

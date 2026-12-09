@@ -474,8 +474,7 @@ public partial class MainWindow
         var source = _sourceMode;
         var here = MakeItem("Ignore in This Doc_ument", () => _ = IgnoreInDocumentAsync(click.Word, source));
         here.IsEnabled = !_readOnly && IgnoreComments.Writable(click.Word);
-        here.ToolTip = "Saved in this document, in a cSpell comment, so Markdown Midget and VS Code with Code Spell Checker skip it"
-                       + " for anyone who opens the file. Other editors still flag it." + (_readOnly ? " The document is read-only." : "");
+        here.ToolTip = IgnoreInDocumentTip(click.Word, _readOnly);
         ToolTipService.SetShowOnDisabled(here, true);
         items.Add(here);
         var ignore = MakeItem("_Ignore All", () =>
@@ -489,6 +488,13 @@ public partial class MainWindow
         return items;
     }
 
+    /// <summary>Ignore in This Document's tooltip, with the reason when the item is greyed out.</summary>
+    internal static string IgnoreInDocumentTip(string word, bool readOnly) =>
+        "Saved in this document, in a cSpell comment, so Markdown Midget and VS Code with Code Spell Checker skip it for anyone who"
+        + " opens the file. Other editors still flag it."
+        + (!IgnoreComments.Writable(word) ? " It can't list a word with a comma or a > in it." : "")
+        + (readOnly ? " The document is read-only." : "");
+
     /// <summary>Lists the word in the document's own cSpell comment (<see cref="IgnoreComments"/>): one undoable edit, in the view
     /// the menu was built in. The next check reads it back.</summary>
     private async Task IgnoreInDocumentAsync(string word, bool source)
@@ -498,14 +504,20 @@ public partial class MainWindow
         if (source)
         {
             var text = SourceBox.Text;
-            if (IgnoreComments.Insertion(text, MarkdownCodeRanges.Find(text), word) is { } add)
+            var code = MarkdownCodeRanges.Find(text);
+            if (IgnoreComments.Insertion(text, code, word) is { } add)
                 SourceBox.ApplyEdits([new FindEngine.Edit(add.At, 0, add.Text)]);
+            else if (IgnoreComments.NoEditNote(IgnoreComments.Words(text, IgnoreComments.Find(text, code)), word) is { } note)
+                FlashStatus(note);
         }
         else if (_editorReady && await RunEditorAsync("window.MDM.htmlComments()") is { } json
-                 && gen == _spellGeneration && !_readOnly && !_sourceMode   // the same document, still editable, in this view
-                 && IgnoreComments.Update(JsonSerializer.Deserialize<List<string>>(json) ?? [], word) is { } edit)
+                 && gen == _spellGeneration && !_readOnly && !_sourceMode)   // the same document, still editable, in this view
         {
-            await RunEditorAsync($"window.MDM.ignoreInDocument({JsLiteral(edit.Expected ?? "")}, {JsLiteral(edit.Value)})");
+            var html = JsonSerializer.Deserialize<List<string>>(json) ?? [];
+            if (IgnoreComments.Update(html, word) is { } edit)
+                await RunEditorAsync($"window.MDM.ignoreInDocument({JsLiteral(edit.Expected ?? "")}, {JsLiteral(edit.Value)})");
+            else if (IgnoreComments.NoEditNote(IgnoreComments.Words(html), word) is { } note)
+                FlashStatus(note);
         }
         RequestSpellCheckSoon();
     }
