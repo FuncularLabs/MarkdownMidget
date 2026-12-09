@@ -261,18 +261,16 @@ public class SameFileTests : IDisposable
         var parked = Write("app.exe.old", "the working version");
         var staged = Write("staged.exe", "the new version");
 
-        var clock = Stopwatch.StartNew();
+        var reachedStagedMove = false;
         Assert.Equal(UpdateService.Recovery.VerifiedCopyAlreadyThere,
-                     UpdateService.PutSomethingBack(target, parked, staged));
-        clock.Stop();
+                     UpdateService.PutSomethingBack(target, parked, staged,
+                                                    () => reachedStagedMove = true));
 
         Assert.Equal("the new version", File.ReadAllText(target));
         Assert.Equal("the working version", File.ReadAllText(parked));
-        // Recognised up front rather than after both retry loops have spent 600ms
-        // trying renames that cannot succeed against a sibling's fresh install. The
-        // final look-again would return the same answer, so this is the one thing that
-        // distinguishes the two — hence a clock, with a wide margin.
-        Assert.True(clock.ElapsedMilliseconds < 400, $"took {clock.ElapsedMilliseconds}ms");
+        // The final look-again gives the same answer, so the hook, not the answer,
+        // tells the two apart: the early check must settle it before any rename.
+        Assert.False(reachedStagedMove, "the early check should have answered first");
     }
 
     [Fact]
