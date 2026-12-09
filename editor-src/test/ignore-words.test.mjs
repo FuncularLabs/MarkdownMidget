@@ -91,6 +91,21 @@ test('typing just before, right beside the comment, stays a separate undo step (
   assert.equal(read(), '- item zork\n\nX\n');
 });
 
+test('a new comment at the end is its own undo step after an edit that touches the end (C6)', () => {
+  const comment = '<!-- cspell:ignore zork -->';
+  load('Text zork\n\nX\n');
+  v().dispatch(v().state.tr.delete(doc().content.size - 2, doc().content.size - 1));   // the last paragraph emptied: the comment takes its place
+  assert.ok(ignore(null, comment));
+  undoOnce();
+  assert.equal(read(), 'Text zork\n');
+  load('Text zork\n');
+  const para = v().state.schema.nodes.paragraph.create(null, v().state.schema.text('Y'));
+  v().dispatch(v().state.tr.insert(doc().content.size, para));   // a block added at the very end: the comment goes after it
+  assert.ok(ignore(null, comment));
+  undoOnce();
+  assert.equal(read(), 'Text zork\n\nY\n');
+});
+
 test('a comment that changed or went since the host read it makes no edit (AC2)', () => {
   load('Text\n\n<!-- cspell:ignore Hamill -->\n');
   assert.equal(ignore('<!-- cspell:ignore Hamil -->', '<!-- cspell:ignore Hamil zork -->'), false);
