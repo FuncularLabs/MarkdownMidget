@@ -2441,6 +2441,17 @@ IMG-01 to IMG-08 only: Paul's human results, reported 2026-11-23. Build 1914 is 
 | IMG-07 | PASS | Paul (2026-11-23) | human PASS: Paul reports IMG-07 passed on build 1914. |
 | IMG-08 | PASS | Paul (2026-11-23) | human PASS: Paul reports IMG-08 passed on build 1914. |
 
+### Build 1957 (1.0.3+build.1957) — 2026-12-08
+
+SEL-01 to SEL-04 only: Paul's human results, reported 2026-12-08. Build 1957 is master 7736fdf, built locally as 1.0.3+build.1957: v1.0.3 plus Copy Picture and the view switch keeping the selection, the entries in `CHANGELOG.md` `[Unreleased]` at that commit. No other result was recorded on this build, and the automated halves were not run again for this entry.
+
+| ID | Result | By | Note |
+|---|---|---|---|
+| SEL-01 | PASS | Paul (2026-12-08) | human PASS: Paul reports SEL-01 passed on build 1957 (source 7736fdf, 1.0.3+build.1957). |
+| SEL-02 | PASS | Paul (2026-12-08) | human PASS: Paul reports SEL-02 passed on build 1957. |
+| SEL-03 | PASS | Paul (2026-12-08) | human PASS: Paul reports SEL-03 passed on build 1957. |
+| SEL-04 | PASS | Paul (2026-12-08) | human PASS: Paul reports SEL-04 passed on build 1957. |
+
 ### Build ___ (1.0.…+build.N) — date
 
 | ID | Result | By | Note |
