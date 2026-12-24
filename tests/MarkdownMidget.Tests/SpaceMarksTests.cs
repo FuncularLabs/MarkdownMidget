@@ -105,7 +105,7 @@ public class SpaceMarksTests
         Assert.Equal(expected, Marks(document));
 
     public static TheoryData<string> Corpus() =>
-        [.. Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "Fixtures", "space-marks"), "*.md").Select(Path.GetFileName)!];
+        [.. Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "Fixtures", "space-marks"), "*.md").Select(f => Path.GetFileName(f))];
 
     /// <summary>Review finding 2: realistic documents, each written with · on exactly the
     /// spaces that should be marked; the input is the same file with every · a space.</summary>
