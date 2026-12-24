@@ -1,0 +1,45 @@
+root = true
+
+# Not [*]: App.xaml is the one tracked file with a byte-order mark, and utf-8 here would
+# have an editor drop it on the next save.
+[*.{cs,csproj,props,targets,md,js,mjs,json,css,html}]
+charset = utf-8
+
+[*.cs]
+indent_style = space
+indent_size = 4
+
+# Targeted analyzer rules, at warning. Directory.Build.props turns the analyzers on.
+
+# Correctness and reliability
+dotnet_diagnostic.CA2000.severity = warning
+dotnet_diagnostic.CA2016.severity = warning
+dotnet_diagnostic.CA1416.severity = warning
+dotnet_diagnostic.CA1307.severity = warning
+dotnet_diagnostic.CA1309.severity = warning
+dotnet_diagnostic.CA1310.severity = warning
+
+# Allocation and collection hygiene
+dotnet_diagnostic.CA1826.severity = warning
+dotnet_diagnostic.CA1829.severity = warning
+dotnet_diagnostic.CA1860.severity = warning
+dotnet_diagnostic.CA1861.severity = warning
+
+# Dead code and style
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0044.severity = warning
+dotnet_diagnostic.IDE0051.severity = warning
+dotnet_diagnostic.IDE0052.severity = warning
+dotnet_diagnostic.IDE0059.severity = warning
+dotnet_diagnostic.IDE0060.severity = warning
+
+# Nullability
+dotnet_diagnostic.CS8600.severity = warning
+dotnet_diagnostic.CS8601.severity = warning
+dotnet_diagnostic.CS8602.severity = warning
+dotnet_diagnostic.CS8603.severity = warning
+dotnet_diagnostic.CS8604.severity = warning
+
+[tests/**.cs]
+# xUnit test names use underscores.
+dotnet_diagnostic.CA1707.severity = none
