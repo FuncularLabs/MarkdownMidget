@@ -111,12 +111,12 @@ public partial class MainWindow : Window
 
     private readonly List<string> _recentFiles = new();
     private string _pageWidth = "landscape"; // portrait | landscape | full (persisted)
-    private bool _startReadOnly;
+    private readonly bool _startReadOnly;
     private bool _startInSource;  // --source: open showing the raw markdown
-    private bool _isHelpWindow;
+    private readonly bool _isHelpWindow;
     // --new: force a blank editable document regardless of _startWithBlankDocument,
     // so File ▸ New always lands you somewhere you can type, never on the splash.
-    private bool _forceBlankDocument;
+    private readonly bool _forceBlankDocument;
     private string? _lastSeenChangelogVersion;
     private bool _readOnly;
     private bool _closed;            // closed/no-document state — shows ClosedSplash
@@ -4244,7 +4244,7 @@ public partial class MainWindow : Window
     private int _recentLimit = 10;           // persisted; Open Recent length
     private bool _settingsUnknown;           // the settings read failed: never write this session
     private bool _backupEnabled = true;      // persisted; keep a crash copy of unsaved work
-    private string? _recoverSessionId;       // --recover <id>: restore exactly this snapshot
+    private readonly string? _recoverSessionId;     // --recover <id>: restore exactly this snapshot
     private Rect? _savedBounds;              // persisted; normal (un-maximized) bounds
     private bool _savedMaximized;
     private bool _startWithBlankDocument;    // persisted; startup lands on a blank doc
