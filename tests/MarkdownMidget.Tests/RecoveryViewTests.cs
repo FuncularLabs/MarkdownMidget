@@ -95,7 +95,7 @@ public class RecoveredViewTests : IDisposable
 
         Assert.Equal(sourceView, Meta("enc").SourceView);
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         Assert.Equal(sourceView, Assert.Single(next.FindEncryptedOrphans()).Meta.SourceView);
     }
@@ -194,7 +194,7 @@ public class RecoveredViewTests : IDisposable
         crashed.Save("unsaved work", null, "notes.md", sourceView: true);
         crashed.Dispose();
 
-        var live = New("live");
+        using var live = New("live");
         live.Start();
         var (meta, _) = Assert.Single(live.FindOrphans());
         live.RecordAttempt(meta);
@@ -269,7 +269,7 @@ public class RecoveredViewTests : IDisposable
         enc.SaveEncrypted(Sealed("locked work"), null, "three.mdenc", sourceView: true);
         enc.Dispose();
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         var scanned = next.FindOrphans().ToDictionary(o => o.Meta.SessionId, o => o.Meta.SourceView);
         Assert.True(scanned["one"]);
@@ -294,7 +294,7 @@ public class RecoveredViewTests : IDisposable
         crashed.Save("unsaved work", @"C:\docs\notes.md", null, sourceView: true);
         crashed.Dispose();
 
-        var window = New("window");
+        using var window = New("window");
         window.Start();
         window.Save("something this window had", null, "its own.md", sourceView: false);
         window.Discard();
@@ -319,11 +319,11 @@ public class RecoveredViewTests : IDisposable
         crashed.Save("unsaved work", null, "notes.md", sourceView: true);
         crashed.Dispose();
 
-        var scanner = New("scanner");
+        using var scanner = New("scanner");
         scanner.Start();
         var (meta, markdown) = Assert.Single(scanner.FindOrphans());
 
-        var heir = New("heir");   // no Start(): the lock was never taken, so nothing may be written
+        using var heir = New("heir");   // no Start(): the lock was never taken, so nothing may be written
         Assert.False(heir.Adopt(meta, markdown, sourceView: true));
 
         Assert.True(File.Exists(Path.Combine(_dir, "stranded.md")));

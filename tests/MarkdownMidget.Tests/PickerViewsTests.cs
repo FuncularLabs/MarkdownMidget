@@ -224,7 +224,7 @@ public sealed class PickerViewsTests : IDisposable
         // The first change finds the lock taken and waits; the second is queued during that wait
         // and given half a second to get in first. Queued behind the first, it can't.
         new PickerViewStore(_dir).Update(f => PickerViews.Apply(f, @"C:\Seed", View(PickerColumn.Name), T0));
-        var held = new FileStream(ViewsPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        using var held = new FileStream(ViewsPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         using var secondApplied = new ManualResetEventSlim();
         PickerViewStore? store = null;
         Task? second = null;

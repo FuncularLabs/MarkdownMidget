@@ -110,7 +110,7 @@ internal static class UpdateService
             // signed PE. So use it, then re-load the raw bytes via the non-obsolete
             // loader to hold an X509Certificate2 without the obsolete file ctor.
 #pragma warning disable SYSLIB0057
-            var signed = X509Certificate.CreateFromSignedFile(filePath);
+            using var signed = X509Certificate.CreateFromSignedFile(filePath);
 #pragma warning restore SYSLIB0057
             using var leaf = X509CertificateLoader.LoadCertificate(signed.GetRawCertData());
             signer = leaf.Subject;

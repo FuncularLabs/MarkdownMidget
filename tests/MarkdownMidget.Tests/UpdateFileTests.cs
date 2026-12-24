@@ -530,7 +530,7 @@ public class SameFileTests : IDisposable
         // Share Read, not None: the move needs delete access and so fails, but the file
         // stays readable — which is what a scanner holding it actually looks like, and
         // what lets the byte comparison run at all.
-        var scanner = new FileStream(staged, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var scanner = new FileStream(staged, FileMode.Open, FileAccess.Read, FileShare.Read);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             UpdateService.SwapInPlace(target, staged, () => parked, (t, p, s) =>
@@ -559,7 +559,7 @@ public class SameFileTests : IDisposable
         var target = Write("app.exe", "the working version");
         var staged = Write("staged.exe", "the new version");
         var parked = target + ".old";
-        var scanner = new FileStream(staged, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var scanner = new FileStream(staged, FileMode.Open, FileAccess.Read, FileShare.Read);
 
         Assert.Throws<InvalidOperationException>(() =>
             UpdateService.SwapInPlace(target, staged, () => parked, (t, p, s) =>

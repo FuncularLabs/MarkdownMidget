@@ -38,7 +38,7 @@ public class BackupStoreTests : IDisposable
         // 5-second backup tick must not be a plaintext leak of exactly the
         // content the user chose to protect.
         const string sentinel = "SENSITIVE-ACCOUNT-4417";
-        var store = New("enc");
+        using var store = New("enc");
         Assert.True(store.Start());
         store.Save($"before encryption {sentinel}", @"C:\docs.mdenc", null, sourceView: false);
         Assert.True(store.SaveEncrypted(Sealed($"after encryption {sentinel}"), @"C:\docs.mdenc", null, sourceView: false));
@@ -58,7 +58,7 @@ public class BackupStoreTests : IDisposable
     {
         // Convert-to-unencrypted symmetry: whichever kind the document is now,
         // exactly one snapshot represents it.
-        var store = New("conv");
+        using var store = New("conv");
         store.Start();
         store.SaveEncrypted(Sealed("secret era"), @"C:\docs.mdenc", null, sourceView: false);
         store.Save("public era", @"C:\docs.md", null, sourceView: false);
@@ -80,7 +80,7 @@ public class BackupStoreTests : IDisposable
         crashed.SaveEncrypted(Sealed("locked-away work"), @"C:\docs.mdenc", null, sourceView: false);
         crashed.Dispose();
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         Assert.Empty(next.FindOrphans());   // held back...
         Assert.True(File.Exists(Path.Combine(_dir, "crashedenc.mdenc")));   // ...not destroyed
@@ -98,7 +98,7 @@ public class BackupStoreTests : IDisposable
         // keep. Corrupt the .mdenc in the window between write and read-back
         // verify: SaveEncrypted reports failure, the plaintext snapshot
         // survives, and the metadata still says plaintext.
-        var store = New("corrupt");
+        using var store = New("corrupt");
         store.Start();
         store.Save("still here", @"C:\docs.mdenc", null, sourceView: false);
         store.TestHookAfterEncryptedWrite = target =>
@@ -132,7 +132,7 @@ public class BackupStoreTests : IDisposable
         File.SetLastWriteTimeUtc(Path.Combine(_dir, "half.md"), DateTime.UtcNow.AddMinutes(-5));
         crashed.Dispose();
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         Assert.Empty(next.FindOrphans());
         Assert.False(File.Exists(Path.Combine(_dir, "half.md")));       // swap completed
@@ -160,7 +160,7 @@ public class BackupStoreTests : IDisposable
         File.SetLastWriteTimeUtc(Path.Combine(_dir, "revert.mdenc"), DateTime.UtcNow.AddMinutes(-5));
         crashed.Dispose();
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         Assert.Empty(next.FindOrphans());
         Assert.True(File.Exists(Path.Combine(_dir, "revert.md")));      // fresher copy kept
@@ -178,7 +178,7 @@ public class BackupStoreTests : IDisposable
         crashed.SaveEncrypted(Sealed("locked work"), @"C:\docs\w.mdenc", null, sourceView: false);
         crashed.Dispose();
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         var (meta, container) = Assert.Single(next.FindEncryptedOrphans());
         Assert.Equal("encenum", meta.SessionId);
@@ -198,7 +198,7 @@ public class BackupStoreTests : IDisposable
         crashed.SaveEncrypted(Sealed("adopt me"), @"C:\docs\w.mdenc", null, sourceView: false);
         crashed.Dispose();
 
-        var heir = New("heir");
+        using var heir = New("heir");
         heir.Start();
         var (meta, container) = Assert.Single(heir.FindEncryptedOrphans());
         Assert.True(heir.AdoptEncrypted(meta, container, sourceView: false));
@@ -208,7 +208,7 @@ public class BackupStoreTests : IDisposable
         Assert.Equal("adopt me", MarkdownMidget.Secure.SecureMarkdownFormat.Decrypt(
             File.ReadAllBytes(Path.Combine(_dir, "heir.mdenc")), "pw"));
         // A live adopted session is invisible to other scanners.
-        var other = New("other");
+        using var other = New("other");
         other.Start();
         Assert.Empty(other.FindEncryptedOrphans());
     }
@@ -220,7 +220,7 @@ public class BackupStoreTests : IDisposable
         live.Start();
         live.SaveEncrypted(Sealed("mine"), @"C:\docs\w.mdenc", null, sourceView: false);
 
-        var other = New("other");
+        using var other = New("other");
         other.Start();
         Assert.Empty(other.FindEncryptedOrphans());
         live.Dispose();
@@ -230,7 +230,7 @@ public class BackupStoreTests : IDisposable
     [Fact]
     public void Discard_RemovesTheEncryptedSnapshotToo()
     {
-        var store = New("disc");
+        using var store = New("disc");
         store.Start();
         store.SaveEncrypted(Sealed("about to be saved for real"), @"C:\docs.mdenc", null, sourceView: false);
         store.Discard();
@@ -243,7 +243,7 @@ public class BackupStoreTests : IDisposable
     {
         // What the future recovery stage will actually do: read the orphan's
         // .mdenc and open it with the password the user supplies.
-        var store = New("rt");
+        using var store = New("rt");
         store.Start();
         store.SaveEncrypted(Sealed("recover me"), null, "untitled", sourceView: false);
         var bytes = File.ReadAllBytes(Path.Combine(_dir, "rt.mdenc"));
@@ -259,7 +259,7 @@ public class BackupStoreTests : IDisposable
         Assert.True(live.Start());
         live.Save("work in progress", @"C:\docs\a.md", null, sourceView: false);
 
-        var other = New("other");
+        using var other = New("other");
         other.Start();
         Assert.Empty(other.FindOrphans());
 
@@ -275,7 +275,7 @@ public class BackupStoreTests : IDisposable
         crashed.Save("# unsaved heading", @"C:\docs\notes.md", null, sourceView: false);
         crashed.Dispose();                  // died without discarding
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         var orphans = next.FindOrphans();
         var (meta, markdown) = Assert.Single(orphans);
@@ -293,7 +293,7 @@ public class BackupStoreTests : IDisposable
         clean.Discard();                    // saved or deliberately abandoned
         clean.Dispose();
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         Assert.Empty(next.FindOrphans());
     }
@@ -306,7 +306,7 @@ public class BackupStoreTests : IDisposable
         s.Save("pasted text", null, "clipboard.md", sourceView: false);
         s.Dispose();
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         var (meta, _) = Assert.Single(next.FindOrphans());
         Assert.Null(meta.Path);
@@ -330,7 +330,7 @@ public class BackupStoreTests : IDisposable
         Assert.Empty(live.FindOrphans());
         // ...but the content is now ours, and survives if WE crash.
         live.Dispose();
-        var third = New("third");
+        using var third = New("third");
         third.Start();
         var (_, again) = Assert.Single(third.FindOrphans());
         Assert.Equal("rescued", again);
@@ -345,7 +345,7 @@ public class BackupStoreTests : IDisposable
         s.Dispose();
         File.Delete(Path.Combine(_dir, "partial.md"));   // content lost, metadata left
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         Assert.Empty(next.FindOrphans());
         Assert.False(File.Exists(Path.Combine(_dir, "partial.json")));
@@ -358,7 +358,7 @@ public class BackupStoreTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, "junk.json"), "{ not json");
         File.WriteAllText(Path.Combine(_dir, "junk.md"), "possibly precious");
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         Assert.Empty(next.FindOrphans());
         // We couldn't understand it, so we don't get to throw it away.
@@ -368,8 +368,8 @@ public class BackupStoreTests : IDisposable
     [Fact]
     public void RecoveryIsSerialized_SoTwoWindowsCantRestoreTheSameWork()
     {
-        var a = New("a"); a.Start();
-        var b = New("b"); b.Start();
+        using var a = New("a"); a.Start();
+        using var b = New("b"); b.Start();
         using var claim = a.BeginRecovery();
         Assert.NotNull(claim);
         Assert.Null(b.BeginRecovery());     // a is already doing it
@@ -378,9 +378,9 @@ public class BackupStoreTests : IDisposable
     [Fact]
     public void RecoveryClaim_IsReleasedWhenDone()
     {
-        var a = New("a"); a.Start();
+        using var a = New("a"); a.Start();
         a.BeginRecovery()!.Dispose();
-        var b = New("b"); b.Start();
+        using var b = New("b"); b.Start();
         Assert.NotNull(b.BeginRecovery());
     }
 
@@ -392,7 +392,7 @@ public class BackupStoreTests : IDisposable
         dead.Save("the document that kills us", null, null, sourceView: false);
         dead.Dispose();
 
-        var live = New("live");
+        using var live = New("live");
         live.Start();
         for (var i = 0; i < 3; i++)
         {
@@ -419,7 +419,7 @@ public class BackupStoreTests : IDisposable
         var attempts = 0;
         for (var launch = 1; launch <= 5; launch++)
         {
-            var window = New("launch" + launch);
+            using var window = New("launch" + launch);
             window.Start();
             var orphans = window.FindOrphans();
             var (meta, markdown) = Assert.Single(orphans);
@@ -455,7 +455,7 @@ public class BackupStoreTests : IDisposable
         live.Save("content, edited some more", null, "x.md", sourceView: false);   // a timer tick
         live.Dispose();
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         var (after, _) = Assert.Single(next.FindOrphans());
         Assert.Equal(2, after.RecoveryAttempts);
@@ -482,7 +482,7 @@ public class BackupStoreTests : IDisposable
         live.Save("a completely new document", null, "new.md", sourceView: false);   // then types afresh
         live.Dispose();
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         var (fresh, _) = Assert.Single(next.FindOrphans());
         Assert.Equal(0, fresh.RecoveryAttempts);
@@ -508,7 +508,7 @@ public class BackupStoreTests : IDisposable
         File.SetAttributes(lockFile, FileAttributes.ReadOnly);
         try
         {
-            var next = New("next");
+            using var next = New("next");
             next.Start();
             Assert.Single(next.FindOrphans());
         }
@@ -523,7 +523,7 @@ public class BackupStoreTests : IDisposable
         Directory.CreateDirectory(_dir);
         File.WriteAllText(Path.Combine(_dir, "ghost.lock"), "");
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         next.FindOrphans();
         Assert.False(File.Exists(Path.Combine(_dir, "ghost.lock")));
@@ -538,7 +538,7 @@ public class BackupStoreTests : IDisposable
         dead.Dispose();
         File.WriteAllText(Path.Combine(_dir, "dead.lock"), "");   // as a power cut would leave it
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         Assert.Single(next.FindOrphans());       // runs the sweep
         Assert.True(File.Exists(Path.Combine(_dir, "dead.md")));
@@ -558,7 +558,7 @@ public class BackupStoreTests : IDisposable
         live.MarkGiveUpReported(meta);
         live.Dispose();
 
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         var (again, _) = Assert.Single(next.FindOrphans());
         Assert.True(again.GiveUpReported);
@@ -593,7 +593,7 @@ public class BackupStoreTests : IDisposable
             s.Save("content of " + id, null, id + ".md", sourceView: false);
             s.Dispose();
         }
-        var live = New("live");
+        using var live = New("live");
         live.Start();
         Assert.Equal("content of two", live.FindOrphan("two")!.Value.Markdown);
         Assert.Null(live.FindOrphan("nope"));
@@ -608,7 +608,7 @@ public class BackupStoreTests : IDisposable
         Assert.Empty(Directory.EnumerateFiles(_dir, "*.tmp"));
 
         s.Dispose();
-        var next = New("next");
+        using var next = New("next");
         next.Start();
         var (_, markdown) = Assert.Single(next.FindOrphans());
         Assert.Equal("revision 19", markdown);      // last write wins, intact
@@ -619,7 +619,7 @@ public class BackupStoreTests : IDisposable
     {
         // Failing to take the lock must mean "don't back up", not "back up anyway"
         // — an unlocked snapshot would look abandoned to every other window.
-        var s = New("nolock");
+        using var s = New("nolock");
         Assert.False(s.Save("content", null, null, sourceView: false));
         // Assert on the files unconditionally - guarding this with Directory.Exists
         // would short-circuit away the only assertion that matters.

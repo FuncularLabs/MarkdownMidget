@@ -1503,7 +1503,8 @@ public class SourceEditorTests
         Assert.Null(ImagePaste.UsablePng(new MemoryStream(jpeg)));
         Assert.Null(ImagePaste.UsablePng(signature[..7]));                        // one byte short
         Assert.Null(ImagePaste.UsablePng(Convert.ToBase64String(signature)));     // text, not the bytes
-        Assert.Null(ImagePaste.UsablePng(new BufferedStream(new MemoryStream(signature)))); // only a MemoryStream is read
+        using var buffered = new BufferedStream(new MemoryStream(signature));
+        Assert.Null(ImagePaste.UsablePng(buffered)); // only a MemoryStream is read
     }
 
     // ===== 3. Replace All (#5 F4): the planned edits land as one undo unit =====

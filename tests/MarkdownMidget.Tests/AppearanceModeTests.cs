@@ -152,7 +152,7 @@ public sealed class AppearanceModeTests : IDisposable
         var target = Settings("{\"AppearanceMode\":\"Light\"}");
         var source = Path.Combine(_dir, "settings.json.1.tmp");
         File.WriteAllText(source, "{\"AppearanceMode\":\"Dark\"}");
-        var reader = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         var waits = 0;
 
         MainWindow.ReplaceFile(source, target, () => { if (++waits == 2) reader.Dispose(); });
