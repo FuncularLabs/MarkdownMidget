@@ -220,7 +220,7 @@ public class IgnoreCommentsTests : IDisposable
     public void TheSourceViewDropsHitsInsideADirectiveComment_AndKeepsProseAndOtherComments()
     {
         const string md = "Teh <!-- cspell:ignore Hamill --> and <!-- a nother note --> end";
-        List<(int Start, int Length)> hits = [(0, 3), (md.IndexOf("cspell"), 6), (md.IndexOf("Hamill"), 6), (md.IndexOf("nother"), 6)];
+        List<(int Start, int Length)> hits = [(0, 3), (md.IndexOf("cspell", StringComparison.CurrentCulture), 6), (md.IndexOf("Hamill", StringComparison.CurrentCulture), 6), (md.IndexOf("nother", StringComparison.CurrentCulture), 6)];
         Assert.Equal([hits[0], hits[3]], IgnoreComments.Outside(hits, IgnoreComments.Find(md, [])));
         Assert.Same(hits, IgnoreComments.Outside(hits, []));
     }

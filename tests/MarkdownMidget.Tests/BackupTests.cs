@@ -47,7 +47,7 @@ public class BackupStoreTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_dir, "enc.mdenc")));
         foreach (var f in Directory.GetFiles(_dir))
         {
-            if (f.EndsWith(".lock")) continue;   // held exclusively and zero-byte by design
+            if (f.EndsWith(".lock", StringComparison.CurrentCulture)) continue;   // held exclusively and zero-byte by design
             Assert.DoesNotContain(sentinel,
                 System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(f)), StringComparison.CurrentCulture);
         }

@@ -49,7 +49,7 @@ public class RegistrationTests
         reg.Register(@"D:\old\MarkdownMidget.exe");
         var keys = reg.Values.Keys.ToList(); reg.Log.Clear();
         reg.Register(Exe);
-        Assert.Equal(Enumerable.Repeat(true, 6), reg.Log.Select(l => l.StartsWith("set ")));   // command and icon: both ProgIDs, Applications
+        Assert.Equal(Enumerable.Repeat(true, 6), reg.Log.Select(l => l.StartsWith("set ", StringComparison.CurrentCulture)));   // command and icon: both ProgIDs, Applications
         Assert.Equal(keys, reg.Values.Keys.ToList());
         Assert.DoesNotContain(reg.Values.Values, v => v is string s && s.Contains(@"D:\old", StringComparison.Ordinal));
         Assert.Equal(2, reg.Notified);
@@ -64,7 +64,7 @@ public class RegistrationTests
         var before = reg.Values.ToList();
         reg.Register(Exe);
         Assert.All(before, kv => Assert.Equal(kv.Value, reg.Values[kv.Key]));
-        Assert.DoesNotContain(reg.Log, l => l.StartsWith("delete ") || l == @"set Software\Classes\MarkdownMidget.Document|");
+        Assert.DoesNotContain(reg.Log, l => l.StartsWith("delete ", StringComparison.CurrentCulture) || l == @"set Software\Classes\MarkdownMidget.Document|");
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class RegistrationTests
         reg.Values[Old + @"\shell\open\command|"] = @"D:\Tools\MarkdownMidget.exe %1";
         reg.Register(Exe);
         Assert.Equal([Command, Icon, Command, null], new[] { reg.Values[Stray + @"\shell\open\command|"], reg.Values[Stray + @"\DefaultIcon|"], reg.Values[Old + @"\shell\open\command|"], reg.Get(Old + @"\DefaultIcon", "") });
-        Assert.DoesNotContain(reg.Log, l => l.StartsWith("delete ") || l.Contains("UserChoice", StringComparison.Ordinal));
+        Assert.DoesNotContain(reg.Log, l => l.StartsWith("delete ", StringComparison.CurrentCulture) || l.Contains("UserChoice", StringComparison.Ordinal));
         reg.Log.Clear(); reg.Register(Exe);
         Assert.Empty(reg.Log);
     }

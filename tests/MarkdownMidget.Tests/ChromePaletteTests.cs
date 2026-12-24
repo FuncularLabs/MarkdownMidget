@@ -160,7 +160,7 @@ public class ChromePaletteTests
         // A new text colour added to the palette without a pair would otherwise never be checked.
         RunSta(() =>
         {
-            static bool IsText(string key) => key.Split('.').Any(s => s == "Link" || s.EndsWith("Text") || s.EndsWith("Glyph") || s.EndsWith("Arrow"));
+            static bool IsText(string key) => key.Split('.').Any(s => s == "Link" || s.EndsWith("Text", StringComparison.CurrentCulture) || s.EndsWith("Glyph", StringComparison.CurrentCulture) || s.EndsWith("Arrow", StringComparison.CurrentCulture));
             var textKeys = new ChromeDarkPalette().Keys.OfType<string>().Where(IsText).ToList();
             Assert.True(textKeys.Count >= 25, $"only {textKeys.Count} text keys found");
             var paired = DarkPairs.Select(p => p.Text).ToHashSet();
