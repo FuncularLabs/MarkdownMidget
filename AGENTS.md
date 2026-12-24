@@ -8,4 +8,5 @@
 - Verify, from the repo root:
   - `cd editor-src && npm ci && npm run build && npm test`
   - `dotnet build MarkdownMidget.slnx -c Release`
-  - `dotnet test tests/MarkdownMidget.Tests/MarkdownMidget.Tests.csproj -c Release`
+  - `dotnet test tests/MarkdownMidget.Tests/MarkdownMidget.Tests.csproj -c Release`. The tests target .NET 10; on a machine with
+    only a newer runtime, add `-e DOTNET_ROLL_FORWARD=Major`.
