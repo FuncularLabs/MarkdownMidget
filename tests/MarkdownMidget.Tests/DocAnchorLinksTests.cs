@@ -219,12 +219,12 @@ public class DocAnchorLinksTests
 
         var renamed = Assert.Single(Violations(
             "README.md", ["see [limits](HELP.md#known-limitations) for the list."], Read));
-        Assert.Contains("HELP.md has no heading whose anchor is \"#known-limitations\"", renamed);
-        Assert.Contains("#known-limits", renamed);   // and the nearest one it does have
+        Assert.Contains("HELP.md has no heading whose anchor is \"#known-limitations\"", renamed, StringComparison.CurrentCulture);
+        Assert.Contains("#known-limits", renamed, StringComparison.CurrentCulture);   // and the nearest one it does have
 
         var missingFile = Assert.Single(Violations(
             "README.md", ["see [gone](docs/NOPE.md#anything)."], Read));
-        Assert.Contains("there is no docs/NOPE.md to link into", missingFile);
+        Assert.Contains("there is no docs/NOPE.md to link into", missingFile, StringComparison.CurrentCulture);
 
         // The same link spelled right is not a finding, in either direction.
         Assert.Empty(Violations("README.md", ["see [limits](HELP.md#known-limits)."], Read));

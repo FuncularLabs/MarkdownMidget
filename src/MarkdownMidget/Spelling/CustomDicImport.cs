@@ -63,7 +63,7 @@ internal static class CustomDicImport
             // as success. An all-digit line is never a spelling, and '/' never
             // appears in one.
             if (w.All(char.IsDigit)) continue;
-            if (w.Contains('/')) continue;
+            if (w.Contains('/', StringComparison.Ordinal)) continue;
             // Control characters and the U+FFFD replacement char both mean the bytes
             // were not text in the encoding we decoded with; skip rather than import
             // mojibake into the dictionary, where it would be near-impossible to

@@ -39,7 +39,7 @@ public class SourcePaletteTests
         // The page sends `strong` beside the other roles: --mdm-strong resolved on the
         // probe, which is the body text colour when a theme leaves it unset.
         var json = Good.Replace("\"quote\":{\"r\":80,\"g\":90,\"b\":100}",
-            "\"quote\":{\"r\":80,\"g\":90,\"b\":100},\"strong\":{\"r\":235,\"g\":200,\"b\":89}");
+            "\"quote\":{\"r\":80,\"g\":90,\"b\":100},\"strong\":{\"r\":235,\"g\":200,\"b\":89}", StringComparison.Ordinal);
         Assert.NotEqual(Good, json);   // the anchor matched
 
         Assert.Equal(Color.FromRgb(235, 200, 89), SourcePalette.Parse(json)!.Strong);
@@ -52,8 +52,8 @@ public class SourcePaletteTests
     [InlineData(",\"strong\":null")]
     public void NoBoldColourMeansNoneRatherThanNoPalette(string strong)
     {
-        var json = Good.Replace("\"b\":100}}}", "\"b\":100}" + strong + "}}");
-        Assert.Contains("\"b\":100}" + strong + "}}", json);   // the anchor matched
+        var json = Good.Replace("\"b\":100}}}", "\"b\":100}" + strong + "}}", StringComparison.Ordinal);
+        Assert.Contains("\"b\":100}" + strong + "}}", json, StringComparison.CurrentCulture);   // the anchor matched
 
         var p = SourcePalette.Parse(json);
         Assert.NotNull(p);
@@ -66,11 +66,11 @@ public class SourcePaletteTests
     [InlineData(",\"mark\":null", false)]   // the page could not resolve it
     public void TheMarkColourIsKeptWhenThePageSendsOne(string mark, bool sent)
     {
-        var json = Good.Replace("\"b\":100}}}", "\"b\":100}" + mark + "}}");
-        Assert.Contains("\"b\":100}" + mark + "}}", json);   // the anchor matched
+        var json = Good.Replace("\"b\":100}}}", "\"b\":100}" + mark + "}}", StringComparison.Ordinal);
+        Assert.Contains("\"b\":100}" + mark + "}}", json, StringComparison.CurrentCulture);   // the anchor matched
 
         Assert.Equal(sent ? Color.FromRgb(98, 114, 164) : (Color?)null, SourcePalette.Parse(json)!.Mark);
-        Assert.Null(SourcePalette.Parse(Good.Replace("\"b\":100}}}", "\"b\":100},\"mark\":{\"r\":-1,\"g\":0,\"b\":0}}}")));
+        Assert.Null(SourcePalette.Parse(Good.Replace("\"b\":100}}}", "\"b\":100},\"mark\":{\"r\":-1,\"g\":0,\"b\":0}}}", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class SourcePaletteTests
     {
         // Present but wrong is not the same as absent: same fail-closed rule as every
         // other role, so a half-read palette is never applied.
-        var json = Good.Replace("\"b\":100}}}", "\"b\":100},\"strong\":{\"r\":999,\"g\":0,\"b\":0}}}");
+        var json = Good.Replace("\"b\":100}}}", "\"b\":100},\"strong\":{\"r\":999,\"g\":0,\"b\":0}}}", StringComparison.Ordinal);
         Assert.NotEqual(Good, json);
         Assert.Null(SourcePalette.Parse(json));
     }

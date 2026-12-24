@@ -390,7 +390,7 @@ public static class FindEngine
     /// as Normal is, because Regex.Escape writes patterns the formatted view refuses.</summary>
     public static string? SeedQuery(string? selection, Mode mode) =>
         string.IsNullOrEmpty(selection) || selection.Length > SeedLimit || IsReplaceScope(selection) ? null
-        : mode switch { Mode.Regex => EscapeLiteral(selection), Mode.Extended => selection.Replace(@"\", @"\\"),
+        : mode switch { Mode.Regex => EscapeLiteral(selection), Mode.Extended => selection.Replace(@"\", @"\\", StringComparison.Ordinal),
                         Mode.Wildcards => Regex.Replace(selection, @"[\\*?]", @"\$0"), _ => selection };
 
     /// <summary>Whether the user's selected text limits Replace All: only over a line break. A selection on one line, however long,

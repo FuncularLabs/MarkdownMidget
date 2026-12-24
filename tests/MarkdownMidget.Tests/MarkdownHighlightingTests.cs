@@ -102,7 +102,7 @@ public class MarkdownHighlightingTests
         var sections = Sections("- an item");
         Assert.Contains(sections, s => s.Name == "ListMarker" && s.Text.Trim() == "-");
         // The item text is not swept into ListMarker.
-        Assert.DoesNotContain(sections, s => s.Name == "ListMarker" && s.Text.Contains("item"));
+        Assert.DoesNotContain(sections, s => s.Name == "ListMarker" && s.Text.Contains("item", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class MarkdownHighlightingTests
     {
         // Line 1 of a fenced block: the ``` and the language word are code-coloured.
         var sections = Sections("```csharp\nvar x = 1;\n```", 1);
-        Assert.Contains(sections, s => s.Name == "InlineCode" && s.Text.Contains("```"));
+        Assert.Contains(sections, s => s.Name == "InlineCode" && s.Text.Contains("```", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public class MarkdownHighlightingTests
     public void FenceClosingLineIsColouredAsCode()
     {
         var sections = Sections("```\nbody\n```", 3);
-        Assert.Contains(sections, s => s.Name == "InlineCode" && s.Text.Contains("```"));
+        Assert.Contains(sections, s => s.Name == "InlineCode" && s.Text.Contains("```", StringComparison.Ordinal));
     }
 
     [Fact]

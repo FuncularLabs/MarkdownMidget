@@ -683,7 +683,7 @@ public partial class MainWindow : Window
                 var built = await BuildSpellItemsAsync(s, WysiwygReplace(s), trailingSeparator: false);
                 spellRoot.Items.Clear();
                 foreach (var it in built) spellRoot.Items.Add(it);
-                spellRoot.Header = $"Spellin_g: {s.Word.Replace("_", "__")}";
+                spellRoot.Header = $"Spellin_g: {s.Word.Replace("_", "__", StringComparison.Ordinal)}";
                 spellRoot.Visibility = Visibility.Visible;
                 if (spellSep is not null) spellSep.Visibility = Visibility.Visible;
             }
@@ -3257,7 +3257,7 @@ public partial class MainWindow : Window
         var dir = Path.GetDirectoryName(_currentPath) ?? "";
         var nameNoExt = Path.GetFileNameWithoutExtension(_currentPath);
         var ext = Path.GetExtension(_currentPath);
-        var suggested = Path.GetFileName(backupPath).Replace(".bak", "");
+        var suggested = Path.GetFileName(backupPath).Replace(".bak", "", StringComparison.Ordinal);
         var picked = Picker.FilePickerService.Show(this, Secure.SecureUi.SaveYourVersionRequest(_docEncrypted, ext) with
         {
             InitialDirectory = dir,
@@ -4147,7 +4147,7 @@ public partial class MainWindow : Window
             // claim the same key and pressing it would cycle rather than open.
             // Double the underscores in the name itself - WPF eats a single one and
             // turns the next character into a stray access key.
-            var name = Path.GetFileName(path).Replace("_", "__");
+            var name = Path.GetFileName(path).Replace("_", "__", StringComparison.Ordinal);
             var header = i <= 9 ? $"_{i} {name}" : $"{i} {name}";
             var item = new MenuItem { Header = header, Tag = path, ToolTip = path };
             item.Click += RecentItem_Click;

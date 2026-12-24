@@ -17,7 +17,7 @@ public class LargeDocumentTests
         Assert.False(large.Took(TimeSpan.FromSeconds(9)) || large.Loaded(OverInUtf8, sameDocument: true));   // a slow switch, then a reload
         Assert.True(large.Loaded(OverInUtf8, sameDocument: false));   // the next large document
         Assert.Equal(512 * 1024, LargeDocument.Bytes);
-        Assert.Contains("View ▸ Line Numbers ▸ Show Line Numbers and View ▸ Spell Check", LargeDocument.Note);
+        Assert.Contains("View ▸ Line Numbers ▸ Show Line Numbers and View ▸ Spell Check", LargeDocument.Note, StringComparison.CurrentCulture);
     }
 
     [Fact]

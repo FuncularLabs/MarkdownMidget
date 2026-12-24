@@ -174,16 +174,16 @@ public class PickerCrashCluesTests
         Assert.Equal("Windows recorded the crash in NCContextMenu.dll. That file is the best lead: it comes with Nextcloud.",
                      Say("NCContextMenu.dll_unloaded", "NCContextMenu.dll", Missing));                        // bare, and no path known
         Assert.StartsWith("Windows recorded the crash in coreclr.dll, a Microsoft file. That doesn't name the add-on:",
-                          Say("coreclr.dll", @"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\10.0.9\coreclr.dll", "Microsoft Corporation"));
-        Assert.StartsWith("Windows recorded the crash in thumbcache.dll, part of Windows.", Say("thumbcache.dll_unloaded", "thumbcache.dll", "Microsoft Corporation"));
+                          Say("coreclr.dll", @"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\10.0.9\coreclr.dll", "Microsoft Corporation"), StringComparison.CurrentCulture);
+        Assert.StartsWith("Windows recorded the crash in thumbcache.dll, part of Windows.", Say("thumbcache.dll_unloaded", "thumbcache.dll", "Microsoft Corporation"), StringComparison.CurrentCulture);
         Assert.Equal("Windows recorded the crash in coreclr.dll, but Markdown Midget can't tell whose file that is. " +
                      "If it isn't part of Windows, it may be the add-on.", Say("coreclr.dll", "coreclr.dll", Missing));
         Assert.StartsWith("Windows recorded the crash in MarkdownMidget.exe, Markdown Midget itself.",
-                          Say("MarkdownMidget.exe", @"C:\x\MarkdownMidget.exe", "Funcular Labs"));
-        Assert.StartsWith("Windows recorded the crash in a file it couldn't name (exception 80131623).", Say("unknown", "unknown", null));
-        Assert.Contains("doesn't name the add-on", Say("unknown", "unknown", null));
+                          Say("MarkdownMidget.exe", @"C:\x\MarkdownMidget.exe", "Funcular Labs"), StringComparison.CurrentCulture);
+        Assert.StartsWith("Windows recorded the crash in a file it couldn't name (exception 80131623).", Say("unknown", "unknown", null), StringComparison.CurrentCulture);
+        Assert.Contains("doesn't name the add-on", Say("unknown", "unknown", null), StringComparison.CurrentCulture);
         Assert.StartsWith("Windows has no record of this crash",
-                          PickerCrashClues.FaultSentence(new PickerCrashFindings(1, null, FaultKind.None, [])));
+                          PickerCrashClues.FaultSentence(new PickerCrashFindings(1, null, FaultKind.None, [])), StringComparison.CurrentCulture);
     }
 
     // ===== 2. Shell extensions installed here =====
@@ -340,12 +340,12 @@ public class PickerCrashCluesTests
         Assert.Equal(new[] { "7-zip.dll", "FoxitThumbnailHndlr_x64.dll", "PaintDotNet.ShellExtension.x64.dll", "TortoiseStub.dll" }, Names(scan));
 
         var findings = new PickerCrashFindings(1, null, FaultKind.None, scan.Found, scan.CutShort);
-        Assert.EndsWith("The search ran out of time before it finished, so there may be more.", PickerCrashClues.SuspectLines(findings));
-        Assert.EndsWith("The search ran out of time before it finished, so there may be more.", PickerCrashClues.OthersLine(findings));
-        Assert.Contains("The search ran out of time before it finished", PickerCrashClues.Details(findings, "v", "os"));
+        Assert.EndsWith("The search ran out of time before it finished, so there may be more.", PickerCrashClues.SuspectLines(findings), StringComparison.CurrentCulture);
+        Assert.EndsWith("The search ran out of time before it finished, so there may be more.", PickerCrashClues.OthersLine(findings), StringComparison.CurrentCulture);
+        Assert.Contains("The search ran out of time before it finished", PickerCrashClues.Details(findings, "v", "os"), StringComparison.CurrentCulture);
         Assert.Equal("None of the add-ons on our list were found. The search ran out of time before it finished, so there may be more.",
                      PickerCrashClues.SuspectLines(new PickerCrashFindings(1, null, FaultKind.None, [], true)));
-        Assert.DoesNotContain("out of time", PickerCrashClues.SuspectLines(new PickerCrashFindings(1, null, FaultKind.None, scan.Found)));
+        Assert.DoesNotContain("out of time", PickerCrashClues.SuspectLines(new PickerCrashFindings(1, null, FaultKind.None, scan.Found)), StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -381,7 +381,7 @@ public class PickerCrashCluesTests
         Assert.All(PickerCrashClues.Culprits, c =>
         {
             Assert.False(string.IsNullOrWhiteSpace(c.Product));
-            Assert.StartsWith("http", c.Source);
+            Assert.StartsWith("http", c.Source, StringComparison.CurrentCulture);
             Assert.NotEmpty(c.SourceDlls);
             foreach (var dll in c.SourceDlls) Assert.Equal(c.Product, PickerCrashClues.MatchCulprit(dll));
             if (c.Prefix is { } prefix) Assert.All(c.SourceDlls, dll => Assert.StartsWith(prefix, dll, StringComparison.OrdinalIgnoreCase));
@@ -440,17 +440,17 @@ public class PickerCrashCluesTests
                      @"C:\Program Files\paint.net\PaintDotNet.ShellExtension.x64.dll (thumbnail; dotPDN LLC)",
                      "reported to crash Explorer or programs that load them (2)", "not from Microsoft (6)",
                  })
-            Assert.Contains(expected, text);
-        Assert.DoesNotContain("shell32.dll", text);   // Windows' own are counted out, not listed
+            Assert.Contains(expected, text, StringComparison.CurrentCulture);
+        Assert.DoesNotContain("shell32.dll", text, StringComparison.CurrentCulture);   // Windows' own are counted out, not listed
     }
 
     [Fact]
     public void TheDetailsSayWhenWindowsRecordedNothingAndNothingIsInstalled()
     {
         var text = PickerCrashClues.Details(new PickerCrashFindings(1, null, FaultKind.None, []), "v", "os");
-        Assert.Contains("0x00000001", text);
-        Assert.Contains("no record", text);
-        Assert.Contains("reported to crash Explorer or programs that load them (0)", text);
+        Assert.Contains("0x00000001", text, StringComparison.CurrentCulture);
+        Assert.Contains("no record", text, StringComparison.CurrentCulture);
+        Assert.Contains("reported to crash Explorer or programs that load them (0)", text, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -509,10 +509,10 @@ public class PickerCrashCluesTests
     public void TheGuideShipsSelfContainedAndFollowsDarkMode()
     {
         var html = Guide();
-        Assert.StartsWith("<!DOCTYPE html>", html);
+        Assert.StartsWith("<!DOCTYPE html>", html, StringComparison.CurrentCulture);
         foreach (var external in new[] { "<script", "<img", "<link", "<iframe", "url(", "@import", "src=" })
             Assert.DoesNotContain(external, html, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("prefers-color-scheme: dark", html);
+        Assert.Contains("prefers-color-scheme: dark", html, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -604,8 +604,8 @@ public class PickerCrashCluesTests
         var second = PickerCrashClues.SaveLog(dir, "second", Crashed).Path;
         Assert.Equal(Path.Combine(dir, "file-dialog-crash-2026-09-25-093700.txt"), first);
         Assert.Equal(Path.Combine(dir, "file-dialog-crash-2026-09-25-093700-02.txt"), second);
-        Assert.EndsWith("first", File.ReadAllText(first!));
-        Assert.EndsWith("second", File.ReadAllText(second!));
+        Assert.EndsWith("first", File.ReadAllText(first!), StringComparison.CurrentCulture);
+        Assert.EndsWith("second", File.ReadAllText(second!), StringComparison.CurrentCulture);
     });
 
     [Fact]
@@ -659,8 +659,8 @@ public class PickerCrashCluesTests
         {
             var (path, note) = PickerCrashClues.SaveLog(logs, "details", Crashed);
             Assert.Null(path);
-            Assert.StartsWith("The log couldn't be saved (", note);
-            Assert.EndsWith("). Copy details copies what it would have held.", note);
+            Assert.StartsWith("The log couldn't be saved (", note, StringComparison.CurrentCulture);
+            Assert.EndsWith("). Copy details copies what it would have held.", note, StringComparison.CurrentCulture);
         }
         Assert.Equal(new[] { blocked }, Directory.GetFileSystemEntries(dir));   // nothing half-written left behind
     });

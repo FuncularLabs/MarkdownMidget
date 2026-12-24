@@ -102,7 +102,7 @@ internal static class DocumentText
     /// trap the single loop cannot fall into.</summary>
     public static string Fold(string text)
     {
-        if (text.IndexOf('\r') < 0) return text;   // the common case, and free
+        if (text.IndexOf('\r', StringComparison.Ordinal) < 0) return text;   // the common case, and free
         var sb = new StringBuilder(text.Length);
         for (var i = 0; i < text.Length; i++)
         {

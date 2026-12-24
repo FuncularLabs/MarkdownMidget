@@ -103,6 +103,6 @@ public class ReleaseFeedTests
         var check = ReleaseFeed.Select(Feed(Release("v0.5.1", prerelease: false)));
         Assert.Equal("MarkdownMidget-v0.5.1-win-x64-net10.exe", check.Stable?.AssetName);
         Assert.Equal(100, check.Stable?.AssetSize);
-        Assert.StartsWith("https://example.com/", check.Stable?.AssetUrl);
+        Assert.StartsWith("https://example.com/", check.Stable?.AssetUrl, StringComparison.CurrentCulture);
     }
 }

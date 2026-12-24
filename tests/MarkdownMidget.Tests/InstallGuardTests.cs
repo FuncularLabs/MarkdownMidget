@@ -133,18 +133,18 @@ public class InstallGuardTests : IDisposable
     public void TheRefusalSaysWhatThisIsAndWhatToDoInstead()
     {
         var message = RegistrationService.DevelopmentBuildRefusal;
-        Assert.Contains("development build", message);
-        Assert.Contains("needs the files beside it", message);
-        Assert.Contains("can't be installed on its own", message);
+        Assert.Contains("development build", message, StringComparison.CurrentCulture);
+        Assert.Contains("needs the files beside it", message, StringComparison.CurrentCulture);
+        Assert.Contains("can't be installed on its own", message, StringComparison.CurrentCulture);
         // The command and folder character for character: a developer copies them.
         // Changing either is a deliberate edit here, and the pins further down check
         // both against the repository.
-        Assert.Contains("dotnet publish src/MarkdownMidget/MarkdownMidget.csproj -c Release -p:PublishProfile=win-x64-fxdependent", message);
-        Assert.Contains(@"src\MarkdownMidget\bin\Release\publish\framework-dependent\", message);
-        Assert.Contains("register from there", message);
+        Assert.Contains("dotnet publish src/MarkdownMidget/MarkdownMidget.csproj -c Release -p:PublishProfile=win-x64-fxdependent", message, StringComparison.CurrentCulture);
+        Assert.Contains(@"src\MarkdownMidget\bin\Release\publish\framework-dependent\", message, StringComparison.CurrentCulture);
+        Assert.Contains("register from there", message, StringComparison.CurrentCulture);
         // The pinned parts are the parts the message shows.
-        Assert.Contains(RegistrationService.PublishCommand, message);
-        Assert.Contains(RegistrationService.PublishedExeFolder, message);
+        Assert.Contains(RegistrationService.PublishCommand, message, StringComparison.CurrentCulture);
+        Assert.Contains(RegistrationService.PublishedExeFolder, message, StringComparison.CurrentCulture);
     }
 
     // ===== the copy refuses too =====
@@ -347,8 +347,8 @@ public class InstallGuardTests : IDisposable
         var section = string.Join(" ", string.Join(" ", lines[start..(end < 0 ? lines.Length : end)])
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
-        Assert.Contains("publish a single-file build first", section);
-        Assert.Contains("Register as .md editor", section);
-        Assert.Contains("Register refuses a plain `dotnet build`", section);
+        Assert.Contains("publish a single-file build first", section, StringComparison.CurrentCulture);
+        Assert.Contains("Register as .md editor", section, StringComparison.CurrentCulture);
+        Assert.Contains("Register refuses a plain `dotnet build`", section, StringComparison.CurrentCulture);
     }
 }

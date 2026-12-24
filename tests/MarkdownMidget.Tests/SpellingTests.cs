@@ -15,8 +15,8 @@ public class MarkdownCodeRangesTests
         const string md = "prose before\n```csharp\nvar x = 1;\n```\nprose after";
         var ranges = MarkdownCodeRanges.Find(md);
         var hit = Assert.Single(ranges);
-        Assert.StartsWith("```csharp", Cut(md, hit));
-        Assert.EndsWith("```", Cut(md, hit));
+        Assert.StartsWith("```csharp", Cut(md, hit), StringComparison.CurrentCulture);
+        Assert.EndsWith("```", Cut(md, hit), StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public class MarkdownCodeRangesTests
     {
         const string md = "before\n~~~\ncode here\n~~~\nafter";
         var hit = Assert.Single(MarkdownCodeRanges.Find(md));
-        Assert.Contains("code here", Cut(md, hit));
+        Assert.Contains("code here", Cut(md, hit), StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class MarkdownCodeRangesTests
         const string md = "prose\n```js\nstill typing code";
         var hit = Assert.Single(MarkdownCodeRanges.Find(md));
         Assert.Equal(md.Length, hit.End);
-        Assert.Contains("still typing", Cut(md, hit));
+        Assert.Contains("still typing", Cut(md, hit), StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -54,9 +54,9 @@ public class MarkdownCodeRangesTests
         var code = MarkdownCodeRanges.Find(md);
         var prose = MarkdownCodeRanges.ProseSpans(md, code)
             .Select(s => md[s.Start..s.End]).ToList();
-        Assert.Contains("alpha ", prose[0]);
-        Assert.DoesNotContain(prose, p => p.Contains("code"));
-        Assert.Contains(prose, p => p.Contains("gamma"));
+        Assert.Contains("alpha ", prose[0], StringComparison.CurrentCulture);
+        Assert.DoesNotContain(prose, p => p.Contains("code", StringComparison.Ordinal));
+        Assert.Contains(prose, p => p.Contains("gamma", StringComparison.Ordinal));
     }
 
     [Theory]   // as CommonMark and the formatted view read them (C11)

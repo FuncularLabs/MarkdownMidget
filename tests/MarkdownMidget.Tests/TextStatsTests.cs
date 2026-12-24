@@ -52,6 +52,6 @@ public class TextStatsTests
     public void ThousandsAreGrouped()
     {
         var many = string.Join(" ", System.Linq.Enumerable.Repeat("word", 1500));
-        Assert.Contains("1,500 words", TextStats.Measure(many).ToStatusText());
+        Assert.Contains("1,500 words", TextStats.Measure(many).ToStatusText(), StringComparison.CurrentCulture);
     }
 }

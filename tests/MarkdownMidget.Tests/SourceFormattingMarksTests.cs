@@ -381,6 +381,6 @@ public class SourceFormattingMarksTests
         }, text);
 
         Assert.Equal(off, on);
-        Assert.StartsWith(text + "|", on);   // the snapshot holds the real text
+        Assert.StartsWith(text + "|", on, StringComparison.CurrentCulture);   // the snapshot holds the real text
     }
 }

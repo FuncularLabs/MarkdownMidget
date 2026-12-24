@@ -151,7 +151,7 @@ public class CustomDicImportTests
     [Fact]
     public void TheDefaultPathPointsAtWordsUProofFolder()
     {
-        Assert.EndsWith(@"Microsoft\UProof\CUSTOM.DIC", CustomDicImport.DefaultPath);
+        Assert.EndsWith(@"Microsoft\UProof\CUSTOM.DIC", CustomDicImport.DefaultPath, StringComparison.CurrentCulture);
         // And it is under the roaming profile, which is where Office keeps it.
         Assert.Contains("Roaming", CustomDicImport.DefaultPath, StringComparison.OrdinalIgnoreCase);
     }

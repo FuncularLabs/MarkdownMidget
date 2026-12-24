@@ -70,7 +70,7 @@ internal static class PickerCrashSources
         /// <summary>A path of the hive alone ("HKCR") opens a new handle to the hive itself.</summary>
         private static RegistryKey? Open(string path)
         {
-            var cut = path.IndexOf('\\');
+            var cut = path.IndexOf('\\', StringComparison.Ordinal);
             var hive = (cut < 0 ? path : path[..cut]) switch
             {
                 "HKLM" => Registry.LocalMachine,

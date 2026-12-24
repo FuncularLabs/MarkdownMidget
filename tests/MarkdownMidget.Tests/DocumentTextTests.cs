@@ -175,7 +175,7 @@ public class DocumentTextTests
 
         var saved = Encoding.UTF8.GetString(DocumentText.Encode(mixed, LineEnding.CrLf, bom: false));
 
-        Assert.DoesNotContain("\r\r\n", saved);
+        Assert.DoesNotContain("\r\r\n", saved, StringComparison.CurrentCulture);
         Assert.Equal(5, Count(saved, Crlf));
         Assert.Equal(5, Count(saved, '\r'));
         Assert.Equal(5, Count(saved, '\n'));

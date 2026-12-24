@@ -151,7 +151,7 @@ public class SecureMarkdownFormatTests
         container[6] = 2;
         var ex = Assert.Throws<SecureMarkdownException>(() => SecureMarkdownFormat.Decrypt(container, "pw"));
         Assert.Equal(SecureMarkdownError.Unsupported, ex.Error);
-        Assert.Contains("Update", ex.Message);
+        Assert.Contains("Update", ex.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public class SecureMarkdownFormatTests
         const string password = "hunter2-but-longer";
         var container = EncryptFast($"# Doc\n\n{sentinel}\n", password);
         var haystack = Encoding.Latin1.GetString(container);
-        Assert.DoesNotContain(sentinel, haystack);
-        Assert.DoesNotContain(password, haystack);
+        Assert.DoesNotContain(sentinel, haystack, StringComparison.CurrentCulture);
+        Assert.DoesNotContain(password, haystack, StringComparison.CurrentCulture);
     }
 }

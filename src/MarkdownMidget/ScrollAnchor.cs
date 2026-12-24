@@ -144,5 +144,5 @@ internal static class ScrollAnchor
     }
 
     private static string[] SplitLines(string s) =>
-        string.IsNullOrEmpty(s) ? Array.Empty<string>() : s.Replace("\r\n", "\n").Split('\n');
+        string.IsNullOrEmpty(s) ? Array.Empty<string>() : s.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
 }

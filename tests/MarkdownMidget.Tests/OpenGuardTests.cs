@@ -241,7 +241,7 @@ public class OpenGuardTests : IDisposable
         // Unheld garbage is just a stale file: taken over, content replaced.
         File.WriteAllText(lockPath, "not a pid at all");
         Assert.Equal(OpenGuard.ProbeState.Free, guard.Acquire(path, Me, hwnd: 1).State);
-        Assert.StartsWith(Me + "\n", ReadLock(lockPath));
+        Assert.StartsWith(Me + "\n", ReadLock(lockPath), StringComparison.CurrentCulture);
         guard.Dispose();
 
         // Held garbage is "someone has it, no idea who": held by pid 0, hwnd 0, which

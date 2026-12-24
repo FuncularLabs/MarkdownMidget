@@ -512,8 +512,8 @@ public class BuiltInThemeTests
         var bare = Regex.Replace(Read(resource), @"/\*.*?\*/", " ", RegexOptions.Singleline);
         var declarations = Regex.Matches(bare, @"\{([^{}]*)\}")
             .SelectMany(block => block.Groups[1].Value.Split(';'))
-            .Where(d => d.Contains(':'))
-            .Select(d => (Name: d[..d.IndexOf(':')].Trim(), Value: d[(d.IndexOf(':') + 1)..].Trim()))
+            .Where(d => d.Contains(':', StringComparison.Ordinal))
+            .Select(d => (Name: d[..d.IndexOf(':', StringComparison.Ordinal)].Trim(), Value: d[(d.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim()))
             .Where(d => d.Name != "--mdm-print-row-alt-bg")
             .ToArray();
         const string colour = @"#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)";

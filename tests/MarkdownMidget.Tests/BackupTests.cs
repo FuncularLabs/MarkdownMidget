@@ -49,7 +49,7 @@ public class BackupStoreTests : IDisposable
         {
             if (f.EndsWith(".lock")) continue;   // held exclusively and zero-byte by design
             Assert.DoesNotContain(sentinel,
-                System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(f)));
+                System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(f)), StringComparison.CurrentCulture);
         }
     }
 

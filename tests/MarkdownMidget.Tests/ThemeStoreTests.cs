@@ -116,7 +116,7 @@ public class ThemeStoreTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, "apple.css"), "/* hand-edited */");
 
         Assert.True(store.Refresh("0.7.1", Res));
-        Assert.DoesNotContain("hand-edited", File.ReadAllText(Path.Combine(_dir, "apple.css")));
+        Assert.DoesNotContain("hand-edited", File.ReadAllText(Path.Combine(_dir, "apple.css")), StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public class ThemeStoreTests : IDisposable
         File.WriteAllText(marker, "/* written by 0.8.0 */");
 
         Assert.False(store.Refresh("0.7.0", Res));
-        Assert.Contains("written by 0.8.0", File.ReadAllText(marker));
+        Assert.Contains("written by 0.8.0", File.ReadAllText(marker), StringComparison.CurrentCulture);
         Assert.Equal("0.8.0", File.ReadAllText(Stamp));
     }
 
@@ -165,7 +165,7 @@ public class ThemeStoreTests : IDisposable
         Assert.False(store.Refresh("0.7.0", Res));
         // Nothing touched: the older exe declined entirely, rather than "repairing"
         // apple.css at the cost of regressing zebra.css and the stamp.
-        Assert.Contains("fixed by 0.8.0", File.ReadAllText(zebra));
+        Assert.Contains("fixed by 0.8.0", File.ReadAllText(zebra), StringComparison.CurrentCulture);
         Assert.Equal("0.8.0", File.ReadAllText(Stamp));
         Assert.False(File.Exists(apple));
     }
@@ -281,7 +281,7 @@ public class ThemeStoreTests : IDisposable
         File.WriteAllText(marker, "/* written by 0.8.0 */");
 
         Assert.False(store.Refresh("0.7.0", Res));
-        Assert.Contains("written by 0.8.0", File.ReadAllText(marker));
+        Assert.Contains("written by 0.8.0", File.ReadAllText(marker), StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -301,7 +301,7 @@ public class ThemeStoreTests : IDisposable
     public void TheStampIsNotAThemeInTheMenu()
         // It has no .css extension, so enumeration passes over it — but that is a
         // property of the name we chose, and worth pinning.
-        => Assert.DoesNotContain(NewRefreshed().List(), t => t.Name.Contains("version"));
+        => Assert.DoesNotContain(NewRefreshed().List(), t => t.Name.Contains("version", StringComparison.Ordinal));
 
     // ===== the sample =====
 
@@ -385,7 +385,7 @@ public class ThemeStoreTests : IDisposable
         var apples = store.List().Where(t => t.Key.Equals("apple.css", StringComparison.OrdinalIgnoreCase)).ToArray();
         var apple = Assert.Single(apples);
         Assert.True(apple.IsCustom);
-        Assert.Contains("#abcdef", File.ReadAllText(apple.Path!));
+        Assert.Contains("#abcdef", File.ReadAllText(apple.Path!), StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -416,7 +416,7 @@ public class ThemeStoreTests : IDisposable
 
         var list = store.List();
         Assert.DoesNotContain(list, t => t.Name == "Buried");
-        Assert.Contains("#fafafa", File.ReadAllText(list.Single(t => t.Name == "Apple").Path!));
+        Assert.Contains("#fafafa", File.ReadAllText(list.Single(t => t.Name == "Apple").Path!), StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -431,7 +431,7 @@ public class ThemeStoreTests : IDisposable
 
         var broken = store.List().Single(t => t.Name == "Broken");
         Assert.False(broken.IsUsable);
-        Assert.Contains("line 2", broken.Unusable);
+        Assert.Contains("line 2", broken.Unusable, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -443,7 +443,7 @@ public class ThemeStoreTests : IDisposable
 
         var beacon = store.List().Single(t => t.Name == "Beacon");
         Assert.False(beacon.IsUsable);
-        Assert.Contains("outside the app", beacon.Unusable);
+        Assert.Contains("outside the app", beacon.Unusable, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -455,7 +455,7 @@ public class ThemeStoreTests : IDisposable
 
         var listed = store.List().Single(t => t.Name == "Fat");
         Assert.False(listed.IsUsable);
-        Assert.Contains("larger than", listed.Unusable);
+        Assert.Contains("larger than", listed.Unusable, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -482,7 +482,7 @@ public class ThemeStoreTests : IDisposable
 
         var wide = store.List().Single(t => t.Name == "Wide");
         Assert.True(wide.IsUsable);
-        Assert.Contains("#123456", store.Read(wide, out _)!);
+        Assert.Contains("#123456", store.Read(wide, out _)!, StringComparison.CurrentCulture);
     }
 
     // ===== reading =====
@@ -512,7 +512,7 @@ public class ThemeStoreTests : IDisposable
         File.WriteAllText(path, ".x { background-image: url(https://evil.example/a.png); }");
 
         Assert.Null(store.Read(listed, out var failure));
-        Assert.Contains("outside the app", failure);
+        Assert.Contains("outside the app", failure, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -525,7 +525,7 @@ public class ThemeStoreTests : IDisposable
 
         File.WriteAllText(path, new string('/', ThemeStore.MaxBytes + 1));
         Assert.Null(store.Read(listed, out var failure));
-        Assert.Contains("larger than", failure);
+        Assert.Contains("larger than", failure, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -564,7 +564,7 @@ public class ThemeStoreTests : IDisposable
             File.WriteAllText(path, css);
             var listed = store.List().Single(t => t.Key == name + ".css");
             Assert.False(listed.IsUsable, $"{name}: `{css}` was accepted");
-            Assert.Contains("never opened", listed.Unusable);
+            Assert.Contains("never opened", listed.Unusable, StringComparison.CurrentCulture);
             File.Delete(path);
         }
 
@@ -575,7 +575,7 @@ public class ThemeStoreTests : IDisposable
         File.WriteAllText(Path.Combine(store.CustomDir, "open.css"), ".a { color: red;");
         var open = store.List().Single(t => t.Key == "open.css");
         Assert.False(open.IsUsable);
-        Assert.Contains("never closed", open.Unusable);
+        Assert.Contains("never closed", open.Unusable, StringComparison.CurrentCulture);
     }
 
     // ===== the persisted key =====

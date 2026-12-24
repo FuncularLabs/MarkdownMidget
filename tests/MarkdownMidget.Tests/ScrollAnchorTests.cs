@@ -43,8 +43,8 @@ public class ScrollAnchorTests
 
     private static int LineOf(string doc, string needle)
     {
-        var lines = doc.Replace("\r\n", "\n").Split('\n');
-        for (var i = 0; i < lines.Length; i++) if (lines[i].Contains(needle)) return i;
+        var lines = doc.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        for (var i = 0; i < lines.Length; i++) if (lines[i].Contains(needle, StringComparison.Ordinal)) return i;
         return -1;
     }
 

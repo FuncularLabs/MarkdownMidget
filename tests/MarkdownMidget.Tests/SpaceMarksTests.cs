@@ -113,7 +113,7 @@ public class SpaceMarksTests
     [MemberData(nameof(Corpus))]
     public void EachCorpusDocumentIsDottedExactlyWhereItsFileShows(string file)
     {
-        var expected = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "space-marks", file)).Replace("\r\n", "\n").Split('\n');
+        var expected = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "space-marks", file)).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
         var state = SpaceMarks.State.Start;
         var wrong = new List<string>();
         for (var n = 0; n < expected.Length; n++)

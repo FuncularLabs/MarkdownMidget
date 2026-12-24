@@ -414,9 +414,9 @@ public class SourceEditorTests
         }, "abc def", laidOut: false);
 
         Assert.True(handled);
-        Assert.StartsWith("abc " + PngPrefix, after);
-        Assert.EndsWith(")", after);
-        Assert.DoesNotContain("def", after);                 // the selection was replaced
+        Assert.StartsWith("abc " + PngPrefix, after, StringComparison.CurrentCulture);
+        Assert.EndsWith(")", after, StringComparison.CurrentCulture);
+        Assert.DoesNotContain("def", after, StringComparison.CurrentCulture);                 // the selection was replaced
         // The payload is a real PNG, not the bitmap's bytes: check the signature.
         var payload = Convert.FromBase64String(after[("abc " + PngPrefix).Length..^1]);
         Assert.Equal(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G' }, payload[..4]);
@@ -500,8 +500,8 @@ public class SourceEditorTests
             return ed.Text;
         }, "abc", laidOut: true);
 
-        Assert.StartsWith("abc" + PngPrefix, after);
-        Assert.EndsWith(")", after);
+        Assert.StartsWith("abc" + PngPrefix, after, StringComparison.CurrentCulture);
+        Assert.EndsWith(")", after, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -559,8 +559,8 @@ public class SourceEditorTests
     /// <paramref name="before"/> and then one image fragment, nothing after it.</summary>
     private static byte[] PastedBytes(string text, string before)
     {
-        Assert.StartsWith(before + PngPrefix, text);
-        Assert.EndsWith(")", text);
+        Assert.StartsWith(before + PngPrefix, text, StringComparison.CurrentCulture);
+        Assert.EndsWith(")", text, StringComparison.CurrentCulture);
         return Convert.FromBase64String(text[(before + PngPrefix).Length..^1]);
     }
 

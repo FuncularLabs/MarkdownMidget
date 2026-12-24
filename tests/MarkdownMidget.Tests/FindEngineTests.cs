@@ -638,11 +638,11 @@ public class FindEngineTests
         // Both messages name the cap, so the number the user is told to narrow below
         // is the number the editor actually applied.
         Assert.Equal(50000, FindEngine.WysiwygMatchLimit);
-        Assert.Contains("50000", FindEngine.TruncatedFindNote);
-        Assert.Contains("50000", FindEngine.TruncatedReplaceAllMessage);
-        Assert.Contains("Nothing was replaced", FindEngine.TruncatedReplaceAllMessage);
+        Assert.Contains("50000", FindEngine.TruncatedFindNote, StringComparison.CurrentCulture);
+        Assert.Contains("50000", FindEngine.TruncatedReplaceAllMessage, StringComparison.CurrentCulture);
+        Assert.Contains("Nothing was replaced", FindEngine.TruncatedReplaceAllMessage, StringComparison.CurrentCulture);
         // It follows "Match m of n", which ends without a full stop.
-        Assert.StartsWith(" — ", FindEngine.TruncatedFindNote);
+        Assert.StartsWith(" — ", FindEngine.TruncatedFindNote, StringComparison.CurrentCulture);
     }
 
     [Fact]
