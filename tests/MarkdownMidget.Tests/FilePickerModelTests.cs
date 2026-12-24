@@ -15,6 +15,8 @@ public class FilePickerModelTests
 {
     // ---- filter parsing ----
 
+    private static readonly string[] MarkdownPatterns = { "*.md", "*.markdown" };
+
     [Fact]
     public void ParsesAWin32FilterIntoLabelledGroups()
     {
@@ -22,7 +24,7 @@ public class FilePickerModelTests
             "Markdown (*.md;*.markdown)|*.md;*.markdown|All files (*.*)|*.*");
         Assert.Equal(2, groups.Count);
         Assert.Equal("Markdown (*.md;*.markdown)", groups[0].Label);
-        Assert.Equal(new[] { "*.md", "*.markdown" }, groups[0].Patterns);
+        Assert.Equal(MarkdownPatterns, groups[0].Patterns);
         Assert.True(groups[1].IsCatchAll);
     }
 

@@ -364,6 +364,8 @@ public class ThemeStoreTests : IDisposable
         Assert.True(list[0].IsUsable);
     }
 
+    private static readonly string[] ThemeOrder = { "Default", "Apple", "Zebra", "Aardvark", "Sample" };
+
     [Fact]
     public void BuiltInsComeBeforeCustomAndEachGroupIsAlphabetical()
     {
@@ -371,7 +373,7 @@ public class ThemeStoreTests : IDisposable
         File.WriteAllText(Path.Combine(store.CustomDir, "aardvark.css"), ":root { --mdm-text: #333; }");
 
         var names = store.List().Select(t => t.Name).ToArray();
-        Assert.Equal(new[] { "Default", "Apple", "Zebra", "Aardvark", "Sample" }, names);
+        Assert.Equal(ThemeOrder, names);
     }
 
     [Fact]

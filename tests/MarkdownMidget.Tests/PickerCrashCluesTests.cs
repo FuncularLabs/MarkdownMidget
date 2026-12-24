@@ -292,6 +292,18 @@ public class PickerCrashCluesTests
 
     private static IReadOnlyList<ShellExtensionDll> Found() => Scan(AMachine(), Files).Found;
 
+    private static readonly string[] EveryHandlerDll = { "7-zip.dll", "DropboxExt64.52.dll", "FoxitThumbnailHndlr_x64.dll", "MarkdownPreview.dll",
+        "PaintDotNet.ShellExtension.x64.dll", "pdf.dll", "shell32.dll", "thumbs.dll", "TortoiseStub.dll" };
+    private static readonly string[] FoxitKinds = { "thumbnail" };
+    private static readonly string[] PaintDotNetKinds = { "thumbnail" };
+    private static readonly string[] DropboxKinds = { "icon overlay" };
+    private static readonly string[] SevenZipKinds = { "right-click menu" };
+    private static readonly string[] TortoiseKinds = { "right-click menu" };
+    private static readonly string[] PdfKinds = { "preview", "properties" };
+    private static readonly string[] MarkdownPreviewKinds = { "preview" };
+    private static readonly string[] ThumbsKinds = { "other" };
+    private static readonly string[] NoCulpritDlls = { "7-zip.dll", "pdf.dll", "thumbs.dll", "shell32.dll", "MarkdownPreview.dll" };
+
     [Fact]
     public void FindsEveryKindOfHandlerOncePerDllWithWhatItDoes()
     {
@@ -299,24 +311,23 @@ public class PickerCrashCluesTests
         var found = scan.Found;
         var byName = found.ToDictionary(e => Path.GetFileName(e.Path), StringComparer.OrdinalIgnoreCase);
 
-        Assert.Equal(new[] { "7-zip.dll", "DropboxExt64.52.dll", "FoxitThumbnailHndlr_x64.dll", "MarkdownPreview.dll",
-                             "PaintDotNet.ShellExtension.x64.dll", "pdf.dll", "shell32.dll", "thumbs.dll", "TortoiseStub.dll" },
+        Assert.Equal(EveryHandlerDll,
                      byName.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase));
         Assert.Equal(9, found.Count);
         Assert.False(scan.CutShort);
-        Assert.Equal(new[] { "thumbnail" }, byName["FoxitThumbnailHndlr_x64.dll"].Kinds);      // HKCR\.pdf
-        Assert.Equal(new[] { "thumbnail" }, byName["PaintDotNet.ShellExtension.x64.dll"].Kinds); // HKCR\SystemFileAssociations\.pdn
+        Assert.Equal(FoxitKinds, byName["FoxitThumbnailHndlr_x64.dll"].Kinds);      // HKCR\.pdf
+        Assert.Equal(PaintDotNetKinds, byName["PaintDotNet.ShellExtension.x64.dll"].Kinds); // HKCR\SystemFileAssociations\.pdn
         Assert.Equal(DropboxDll, byName["DropboxExt64.52.dll"].Path);                        // quotes gone, two CLSIDs, one DLL
-        Assert.Equal(new[] { "icon overlay" }, byName["DropboxExt64.52.dll"].Kinds);
-        Assert.Equal(new[] { "right-click menu" }, byName["7-zip.dll"].Kinds);               // the Approved entry adds nothing
-        Assert.Equal(new[] { "right-click menu" }, byName["TortoiseStub.dll"].Kinds);
-        Assert.Equal(new[] { "preview", "properties" }, byName["pdf.dll"].Kinds);            // HKCR\pdffile is not a file type
-        Assert.Equal(new[] { "preview" }, byName["MarkdownPreview.dll"].Kinds);              // from HKCU
-        Assert.Equal(new[] { "other" }, byName["thumbs.dll"].Kinds);
+        Assert.Equal(DropboxKinds, byName["DropboxExt64.52.dll"].Kinds);
+        Assert.Equal(SevenZipKinds, byName["7-zip.dll"].Kinds);               // the Approved entry adds nothing
+        Assert.Equal(TortoiseKinds, byName["TortoiseStub.dll"].Kinds);
+        Assert.Equal(PdfKinds, byName["pdf.dll"].Kinds);            // HKCR\pdffile is not a file type
+        Assert.Equal(MarkdownPreviewKinds, byName["MarkdownPreview.dll"].Kinds);              // from HKCU
+        Assert.Equal(ThumbsKinds, byName["thumbs.dll"].Kinds);
         Assert.Equal(@"C:\Windows\System32\shell32.dll", byName["shell32.dll"].Path);
         Assert.Equal("Dropbox", byName["DropboxExt64.52.dll"].Culprit);
         Assert.Equal("TortoiseSVN", byName["TortoiseStub.dll"].Culprit);
-        Assert.All(new[] { "7-zip.dll", "pdf.dll", "thumbs.dll", "shell32.dll", "MarkdownPreview.dll" },
+        Assert.All(NoCulpritDlls,
                    name => Assert.Null(byName[name].Culprit));                              // file name only: Adobe Inc. is not Acrobat
     }
 
@@ -330,6 +341,8 @@ public class PickerCrashCluesTests
     private static string[] Names(ShellScan scan) =>
         scan.Found.Select(e => Path.GetFileName(e.Path)).Order(StringComparer.OrdinalIgnoreCase).ToArray();
 
+    private static readonly string[] FoundBeforeTheScanRanOut = { "7-zip.dll", "FoxitThumbnailHndlr_x64.dll", "PaintDotNet.ShellExtension.x64.dll", "TortoiseStub.dll" };
+
     [Fact]
     public void AScanOutOfTimeKeepsWhatItFoundContextMenusFirstAndStillLooksAtThumbnails()
     {
@@ -337,7 +350,7 @@ public class PickerCrashCluesTests
         // before Dropbox's overlays. The thumbnail step has a deadline of its own and finishes.
         var scan = Scan(AMachine(), Files, 3, null);
         Assert.True(scan.CutShort);
-        Assert.Equal(new[] { "7-zip.dll", "FoxitThumbnailHndlr_x64.dll", "PaintDotNet.ShellExtension.x64.dll", "TortoiseStub.dll" }, Names(scan));
+        Assert.Equal(FoundBeforeTheScanRanOut, Names(scan));
 
         var findings = new PickerCrashFindings(1, null, FaultKind.None, scan.Found, scan.CutShort);
         Assert.EndsWith("The search ran out of time before it finished, so there may be more.", PickerCrashClues.SuspectLines(findings), StringComparison.CurrentCulture);
@@ -348,12 +361,14 @@ public class PickerCrashCluesTests
         Assert.DoesNotContain("out of time", PickerCrashClues.SuspectLines(new PickerCrashFindings(1, null, FaultKind.None, scan.Found)), StringComparison.CurrentCulture);
     }
 
+    private static readonly string[] FoundBeforeTheThumbnailDeadline = { "7-zip.dll", "DropboxExt64.52.dll", "MarkdownPreview.dll", "pdf.dll", "shell32.dll", "thumbs.dll", "TortoiseStub.dll" };
+
     [Fact]
     public void TheThumbnailStepStopsOnItsOwnDeadlineAndKeepsTheRest()
     {
         var scan = Scan(AMachine(), Files, null, 0);
         Assert.True(scan.CutShort);
-        Assert.Equal(new[] { "7-zip.dll", "DropboxExt64.52.dll", "MarkdownPreview.dll", "pdf.dll", "shell32.dll", "thumbs.dll", "TortoiseStub.dll" },
+        Assert.Equal(FoundBeforeTheThumbnailDeadline,
                      Names(scan));
     }
 
@@ -387,14 +402,17 @@ public class PickerCrashCluesTests
             if (c.Prefix is { } prefix) Assert.All(c.SourceDlls, dll => Assert.StartsWith(prefix, dll, StringComparison.OrdinalIgnoreCase));
         });
 
+    private static readonly string[] SuspectDlls = { "DropboxExt64.52.dll", "TortoiseStub.dll" };
+    private static readonly string[] OtherDlls = { "7-zip.dll", "FoxitThumbnailHndlr_x64.dll", "MarkdownPreview.dll", "PaintDotNet.ShellExtension.x64.dll",
+        "pdf.dll", "thumbs.dll" };
+
     [Fact]
     public void TheOthersAreTheUnmatchedOnesNotFromMicrosoft()
     {
         var findings = new PickerCrashFindings(unchecked((int)0xC0000005), null, FaultKind.None, Found());
-        Assert.Equal(new[] { "DropboxExt64.52.dll", "TortoiseStub.dll" }.Order(),
+        Assert.Equal(SuspectDlls.Order(),
                      findings.Suspects.Select(e => Path.GetFileName(e.Path)).Order());
-        Assert.Equal(new[] { "7-zip.dll", "FoxitThumbnailHndlr_x64.dll", "MarkdownPreview.dll", "PaintDotNet.ShellExtension.x64.dll",
-                             "pdf.dll", "thumbs.dll" },                                     // no vendor counts as not Microsoft
+        Assert.Equal(OtherDlls,   // no vendor counts as not Microsoft
                      findings.Others.Select(e => Path.GetFileName(e.Path)).Order(StringComparer.OrdinalIgnoreCase));
     }
 

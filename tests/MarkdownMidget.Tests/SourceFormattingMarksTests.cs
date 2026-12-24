@@ -123,6 +123,8 @@ public class SourceFormattingMarksTests
         Assert.Equal(lineEnd, pilcrow);   // and its ¶ on its last row
     }
 
+    private static readonly int[] FirstTwoLines = { 1, 2 };
+
     [Fact]   // spaces: the SpaceMarks rules, on screen, following edits above them
     public void SpacesAreDottedWhereTheRulesSayAndFollowAnEditAbove()
     {
@@ -131,7 +133,7 @@ public class SourceFormattingMarksTests
         {
             ed.ShowMarks = true;
             var dots = Of(ed, '·');   // laid out first, then asked where the spaces are
-            var first = (new[] { 1, 2 }.Select(i => PositionOf(ed, i)).ToArray(), dots);
+            var first = (FirstTwoLines.Select(i => PositionOf(ed, i)).ToArray(), dots);
             ed.Document.Insert(0, "```\n");   // "a  b" is now code, and "c  d" is not
             dots = Of(ed, '·');
             var c = ed.Text.IndexOf("c  d", StringComparison.Ordinal);
@@ -235,6 +237,8 @@ public class SourceFormattingMarksTests
         Assert.Equal(whole, outside);
     }
 
+    private static readonly string[] BackticksThenEnter = { "`", "`", "`", "\n" };
+
     [Fact]   // review finding 3: MRK-02 step 2 against the editor, one undo step per keystroke
     public void TypedBackticksAndEnterUndoOneKeystrokeAtATime()
     {
@@ -244,7 +248,7 @@ public class SourceFormattingMarksTests
             ed.ShowMarks = true;
             var start = Of(ed, '·').Length;
             ed.CaretIndex = text.IndexOf("- item", StringComparison.Ordinal);
-            foreach (var key in new[] { "`", "`", "`", "\n" }) ed.TextArea.PerformTextInput(key);
+            foreach (var key in BackticksThenEnter) ed.TextArea.PerformTextInput(key);
             var dots = Of(ed, '·').Length;
             ed.Undo();
             var one = Of(ed, '·').Length;

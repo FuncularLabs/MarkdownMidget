@@ -71,6 +71,8 @@ public class InstallGuardTests : IDisposable
         Assert.False(RegistrationService.NeedsFilesBesideIt(exe, "MarkdownMidget", new Probe(exe).Exists));
     }
 
+    private static readonly string[] ExesOwnFolderProbe = { @"C:\dev\bin\MarkdownMidget.dll" };
+
     [Fact]
     public void OnlyTheExesOwnFolderCounts()
     {
@@ -78,7 +80,7 @@ public class InstallGuardTests : IDisposable
         var probe = new Probe(@"C:\dev\MarkdownMidget.dll", @"C:\dev\bin\sub\MarkdownMidget.dll");
         Assert.False(RegistrationService.NeedsFilesBesideIt(@"C:\dev\bin\MarkdownMidget.exe", "MarkdownMidget", probe.Exists));
         // And the one path it asked about is the DLL in the exe's own folder.
-        Assert.Equal(new[] { @"C:\dev\bin\MarkdownMidget.dll" }, probe.Asked);
+        Assert.Equal(ExesOwnFolderProbe, probe.Asked);
     }
 
     [Fact]

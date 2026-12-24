@@ -195,6 +195,9 @@ public class WindowsAppearanceTests
         Assert.True(appearance.IsDark);
     }
 
+    private static readonly bool[] AppliedAtStart = { true };
+    private static readonly bool[] AppliedAfterEachChange = { true, false, true };
+
     [Fact]
     public void TheChromeGetsTheEffectiveModeAtStartAndOnEveryChange()
     {
@@ -205,7 +208,7 @@ public class WindowsAppearanceTests
         var applied = new List<bool>();
 
         appearance.Follow(applied.Add);
-        Assert.Equal(new[] { true }, applied);        // Dark over Windows light
+        Assert.Equal(AppliedAtStart, applied);        // Dark over Windows light
 
         highContrast = true;
         appearance.Refresh();
@@ -213,7 +216,7 @@ public class WindowsAppearanceTests
         saved = AppearanceMode.System;
         appearance.Refresh();                         // System with Windows light: no flip, no call
         appearance.SetMode(AppearanceMode.Dark);
-        Assert.Equal(new[] { true, false, true }, applied);
+        Assert.Equal(AppliedAfterEachChange, applied);
     }
 
     [Fact]

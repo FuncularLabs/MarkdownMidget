@@ -185,6 +185,8 @@ public sealed class PlacesPaneTests : IDisposable
         }
     });
 
+    private static readonly int[] OneAndTwoClicks = { 1, 2 };
+
     [Fact]
     public void AClickOrDoubleClickOnACardsBlankSpaceDoesNothing() => OnPane((pane, store) =>
     {
@@ -193,7 +195,7 @@ public sealed class PlacesPaneTests : IDisposable
         var (card, row) = (places.TranslatePoint(default, pane), home.TranslatePoint(new Point(0, home.ActualHeight / 2), pane).Y);
         // Right of Home's label, in the gutter left of it, and in the card's bottom padding, hit as the mouse hits.
         foreach (var point in new Point[] { new(card.X + places.ActualWidth - 6, row), new(card.X + 8, row), new(card.X + 40, card.Y + places.ActualHeight - 2) })
-            foreach (var clicks in new[] { 1, 2 })
+            foreach (var clicks in OneAndTwoClicks)
                 LeftDown(Assert.IsAssignableFrom<UIElement>(pane.InputHitTest(point)), clicks);
         Written(store);
         Assert.Equal((true, true, false), (places.IsExpanded, home.IsSelected, places.IsSelected));
@@ -358,13 +360,15 @@ public sealed class PlacesPaneTests : IDisposable
         Assert.Equal([@"C:\Users\Pat\Desktop", @"\\server\share\Pinned"], opened);
     });
 
+    private static readonly bool[] OpenClosedOpen = { true, false, true };
+
     [Fact]
     public void AFolderEntryStillOpensOutToItsSubfoldersAndReadsThemOnce() => OnPane((pane, store) =>
     {
         var asked = new List<string>();
         pane.Subfolders = path => { asked.Add(path); return [path + @"\One", path + @"\Two"]; };
         var documents = Entry(Section(pane, "Places"), 2);
-        foreach (var open in new[] { true, false, true }) documents.IsExpanded = open;
+        foreach (var open in OpenClosedOpen) documents.IsExpanded = open;
         Assert.Equal([@"C:\Users\Pat\Documents"], asked);
         Assert.Equal(["One", "Two"], documents.Items.Cast<TreeViewItem>().Select(n => (string)n.Header));
         Written(store);

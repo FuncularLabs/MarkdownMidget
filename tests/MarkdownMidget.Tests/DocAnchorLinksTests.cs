@@ -243,12 +243,14 @@ public class DocAnchorLinksTests
     public void ASlugIsWhatGitHubWouldMake(string heading, string slug)
         => Assert.Equal(slug, Slug(heading));
 
+    private static readonly string[] NumberedAnchors = { "fixed", "fixed-1", "fixed-2" };
+
     [Fact]
     public void ARepeatedHeadingGetsGitHubsNumberedAnchors()
         // Every doc here has a "Distribution", and CHANGELOG repeats section names
         // per release; the second one is #x-1, not a second #x.
         => Assert.Equal(
-            new[] { "fixed", "fixed-1", "fixed-2" },
+            NumberedAnchors,
             AnchorsOf(["### Fixed", "### Fixed", "### Fixed"]).OrderBy(a => a, StringComparer.Ordinal).ToArray());
 
     [Fact]

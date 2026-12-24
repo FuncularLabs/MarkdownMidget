@@ -1147,6 +1147,8 @@ public class SourceEditorTests
         Assert.Equal(0x80 / 255.0, alpha, 3);
     }
 
+    private static readonly string[] AlphaFormats = { "Bgra32", "Pbgra32", "Prgba128Float", "Prgba64", "Rgba128Float", "Rgba64" };
+
     [Fact]
     public void TheSixAlphaFormatsAreEveryWpfFormatThatKeepsAlpha()
     {
@@ -1173,7 +1175,7 @@ public class SourceEditorTests
             return found;
         }, "", laidOut: false);
 
-        Assert.Equal(new[] { "Bgra32", "Pbgra32", "Prgba128Float", "Prgba64", "Rgba128Float", "Rgba64" }, keepsAlpha);
+        Assert.Equal(AlphaFormats, keepsAlpha);
     }
 
     [Theory]

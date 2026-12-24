@@ -349,6 +349,8 @@ public sealed class PickerViewsTests : IDisposable
         Assert.False(failed);   // nothing written, nothing handed back
     }
 
+    private static readonly string[] GoneAndHereFolders = { @"C:\GoneA", @"C:\Here", @"C:\GoneC" };
+
     [Fact]
     public async Task CleanupRunsOnceAndKeepsAnEntryAnotherWindowChangedMeanwhile()
     {
@@ -356,7 +358,7 @@ public sealed class PickerViewsTests : IDisposable
         store.Update(f =>
         {
             PickerViews.Apply(f, @"C:\Seed", View(PickerColumn.Name), T0);
-            foreach (var folder in new[] { @"C:\GoneA", @"C:\Here", @"C:\GoneC" }) PickerViews.Apply(f, folder, View(PickerColumn.Size), T0);
+            foreach (var folder in GoneAndHereFolders) PickerViews.Apply(f, folder, View(PickerColumn.Size), T0);
         });
         var other = new PickerViewStore(_dir);
         await store.CleanOnce(folder =>

@@ -151,12 +151,14 @@ public class SpellChunkTests
         Assert.True(chunks.Count > 5);
     }
 
+    private static readonly int[] ChunkLengths = { 16_000, 16_000, 8_000 };
+
     [Fact]
     public void Chunks_KeepALongLineWhole_UseAbout16KB_AndLeaveNoEmptyChunk()
     {
         var longLine = new string('x', 250) + "\n";
         Assert.Equal(new[] { "short\n", longLine, "end" }, Tiled("short\n" + longLine + "end", 100));
-        Assert.Equal(new[] { 16_000, 16_000, 8_000 }, SpellService.Chunks(string.Concat(Enumerable.Repeat(new string('w', 99) + "\n", 400))).Select(c => c.Length));
+        Assert.Equal(ChunkLengths, SpellService.Chunks(string.Concat(Enumerable.Repeat(new string('w', 99) + "\n", 400))).Select(c => c.Length));
         Assert.Empty(Tiled("", 100));
     }
 

@@ -663,8 +663,10 @@ public class FindEngineTests
             Assert.Null(FindEngine.SeedQuery(leftAlone, FindEngine.Mode.Normal));
     }
 
+    private static readonly bool[] LimitedBySelection = { false, false, false, false, true, true };
+
     [Fact]   // a selection on one line, however long, is the whole document: MainWindow and find.js gate the scope on this
-    public void OnlyASelectionOverALineBreakLimitsReplaceAll() => Assert.Equal(new[] { false, false, false, false, true, true },
+    public void OnlyASelectionOverALineBreakLimitsReplaceAll() => Assert.Equal(LimitedBySelection,
         new[] { null, "", "cat food", new string('x', 501), "one\ntwo", "one\r\ntwo" }.Select(FindEngine.IsReplaceScope));
 
     [Theory]

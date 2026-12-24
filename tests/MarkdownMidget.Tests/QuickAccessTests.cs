@@ -75,6 +75,8 @@ public sealed class QuickAccessTests : IDisposable
         Assert.Empty(QuickAccess.PinnedFolders(Usual(6, pinned: pinned)));
     }
 
+    private static readonly string[] TenFolderStreams = { "1ae", "415", "89e", "aa4", "c5d" };
+
     /// <summary>
     /// Quick access as Windows 11 writes it, modelled on the structure of a real file but with made-up paths.
     /// DestList version 6 with twelve entries, all pinned, the header saying twelve, and each entry's store
@@ -113,7 +115,7 @@ public sealed class QuickAccessTests : IDisposable
         streams.Insert(5, ("DestList", list));
         streams.Insert(6, ("DestListPropertyStore", new byte[4]));
         Assert.All(streams, s => Assert.InRange(s.Item2.Length, 1, 4095));   // all in the mini stream, as in the real file
-        Assert.All(new[] { "1ae", "415", "89e", "aa4", "c5d" }, name => Assert.Contains(streams, s => s.Item1 == name));
+        Assert.All(TenFolderStreams, name => Assert.Contains(streams, s => s.Item1 == name));
         Assert.Equal(12, BinaryPrimitives.ReadInt32LittleEndian(list.AsSpan(8)));   // the header's pinned count
 
         Assert.Equal(

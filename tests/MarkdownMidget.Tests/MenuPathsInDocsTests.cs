@@ -367,6 +367,8 @@ public class MenuPathsInDocsTests
             string.Join(Environment.NewLine, violations));
     }
 
+    private static readonly string[] SevenMenus = { "File", "Edit", "Format", "Style", "Insert", "View", "Help" };
+
     [Fact]
     public void TheMenuBarIsTheSevenMenusTheAppShows()
     {
@@ -374,7 +376,7 @@ public class MenuPathsInDocsTests
         // menu missing from the model would make every path under it unchecked
         // rather than failed — silence, which is what this test refuses.
         Assert.Equal(
-            new[] { "File", "Edit", "Format", "Style", "Insert", "View", "Help" },
+            SevenMenus,
             TheAppsMenus().Children.Select(c => c.Name).ToArray());
     }
 
@@ -480,6 +482,8 @@ public class MenuPathsInDocsTests
             Assert.Single(Violations("HELP.md", ["**View ▸ Thyme ▸ Dracula**"], [0], TheAppsMenus())), StringComparison.CurrentCulture);
     }
 
+    private static readonly int[] ScannedSections = { 0, 1, 2, 3, 4 };
+
     [Fact]
     public void OnlyTheUnreleasedAndNewestDatedChangelogSectionsAreScanned()
     {
@@ -494,7 +498,7 @@ public class MenuPathsInDocsTests
             "- **View ▸ Settings…** moved to Edit.",     // 6  older: exempt, though wrong today
         ];
         var scope = CurrentChangelogLines(lines);
-        Assert.Equal(new[] { 0, 1, 2, 3, 4 }, scope);
+        Assert.Equal(ScannedSections, scope);
         Assert.Empty(Violations("CHANGELOG.md", lines, scope, TheAppsMenus()));
 
         // The same line inside the newest section is a finding, so the exemption is

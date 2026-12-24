@@ -119,6 +119,8 @@ public class ViewSelectionTests
         Assert.Equal((4, 4), ViewSelection.FromEditor(Answer(2, P(1, 1, "z"), P(2, 2, "bee")), "a\nbee"));    // only the anchor's: the head, exactly
     }
 
+    private static readonly string[] AnchorFields = { "line", "col", "len", "hash" };
+
     [Fact]
     public void TheSwitchScriptsAskForTheSelectionAndHandItBack()
     {
@@ -126,6 +128,6 @@ public class ViewSelectionTests
         var places = ViewSelection.ForEditor("a \"b\"", 0, 1, 1);
         Assert.Equal($"window.MDM.selectFromSource({places})", EditorScripts.SelectFromSource(places));
         using var parsed = JsonDocument.Parse(places);
-        Assert.Equal(new[] { "line", "col", "len", "hash" }, parsed.RootElement.GetProperty("anchor").EnumerateObject().Select(p => p.Name));
+        Assert.Equal(AnchorFields, parsed.RootElement.GetProperty("anchor").EnumerateObject().Select(p => p.Name));
     }
 }
