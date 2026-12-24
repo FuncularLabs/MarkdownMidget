@@ -725,7 +725,7 @@ public class BuiltInThemeTests
         var vars = Effective(resource);
         var floor = BodyTextFloors.TryGetValue(resource, out var exempt) ? exempt : 4.5;
         var dim = DimTextPairs[resource];
-        var failures = ReachableTextPairs(Variables(Read(resource)), resource)
+        var failures = ReachableTextPairs(Variables(Read(resource)))
             .Select(p => (Key: $"{p.Fg} on {p.Bg}", p.Fg, p.Bg,
                           Ratio: Contrast(Rgb(vars[p.Fg]), Rgb(vars[p.Bg]))))
             .Where(p => p.Ratio < (dim.TryGetValue(p.Key, out var recorded) ? recorded : floor))
@@ -747,7 +747,7 @@ public class BuiltInThemeTests
         // of what a palette does today and never a list of floors nobody rechecks.
         var vars = Effective(resource);
         var floor = BodyTextFloors.TryGetValue(resource, out var exempt) ? exempt : 4.5;
-        var reachable = ReachableTextPairs(Variables(Read(resource)), resource).ToDictionary(
+        var reachable = ReachableTextPairs(Variables(Read(resource))).ToDictionary(
             p => $"{p.Fg} on {p.Bg}", p => Contrast(Rgb(vars[p.Fg]), Rgb(vars[p.Bg])));
         foreach (var (key, recorded) in DimTextPairs[resource])
         {
@@ -773,7 +773,7 @@ public class BuiltInThemeTests
         // built-in, not Obsidiminutive alone - the sweep widened, and a completeness check
         // narrower than the thing it certifies is how the marker colour went unswept.
         var vars = Variables(Read(resource));
-        var inPairs = ReachableTextPairs(vars, resource).SelectMany(p => new[] { p.Fg, p.Bg }).ToHashSet();
+        var inPairs = ReachableTextPairs(vars).SelectMany(p => new[] { p.Fg, p.Bg }).ToHashSet();
         Assert.Equal(Array.Empty<string>(),
             vars.Keys.Where(k => !inPairs.Contains(k) && !NotText.ContainsKey(k)).OrderBy(k => k).ToArray());
     }
@@ -814,7 +814,7 @@ public class BuiltInThemeTests
     /// this sweep covered a palette that leaves --mdm-strong alone.
     /// </summary>
     private static IEnumerable<(string Fg, string Bg)> ReachableTextPairs(
-        IReadOnlyDictionary<string, string> vars, string? resource = null)
+        IReadOnlyDictionary<string, string> vars)
     {
         var headings = vars.Keys.Where(k => k == "--mdm-heading" || Regex.IsMatch(k, @"^--mdm-h\d$")).ToArray();
         var tokens = vars.Keys.Where(k => k.StartsWith("--mdm-token-", StringComparison.Ordinal));
