@@ -1,0 +1,11 @@
+<Project>
+  <!-- The .NET analyzers at the recommended set, code style enforced in the build. Severities
+       for the targeted rules are in .editorconfig. Warnings only: nothing here fails a build.
+       Imported by every project before its own file, so it sets no version or build-number
+       property (build/LocalBuildNumber.targets owns those, for src/MarkdownMidget only). -->
+  <PropertyGroup>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+</Project>
