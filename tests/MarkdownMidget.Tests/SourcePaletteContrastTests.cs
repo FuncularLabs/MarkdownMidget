@@ -143,6 +143,9 @@ public class SourcePaletteContrastTests
                 $"{themeName}: named colour '{name}' is neither ≥4.5:1 nor floored to body text");
     }
 
+    private static readonly string[] PaletteSections = { "Heading", "ListMarker", "Rule", "Link",
+        "BlockQuote", "InlineCode", "Strong", "Emphasis" };
+
     private static List<(string Name, Color Colour)> ApplyAndReadBack(SourcePalette palette)
     {
         List<(string, Color)> result = null!;
@@ -157,8 +160,7 @@ public class SourcePaletteContrastTests
                 sh.Attach(editor);
                 sh.SetPalette(editor, palette);
                 var list = new List<(string, Color)>();
-                foreach (var name in new[] { "Heading", "ListMarker", "Rule", "Link",
-                                             "BlockQuote", "InlineCode", "Strong", "Emphasis" })
+                foreach (var name in PaletteSections)
                 {
                     var c = sh.Definition.GetNamedColor(name);
                     if (c?.Foreground is { } fg)

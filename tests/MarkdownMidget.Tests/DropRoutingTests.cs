@@ -220,7 +220,7 @@ public class DropRoutingTests
         Assert.Equal(DropKind.Picture, kind);
         Assert.Equal("application/octet-stream", ImageMarkdown.MimeForImage("photo.md"));  // the wrong answer
         var md = DropRouting.PictureMarkdown("photo.md", mime!, Png);
-        Assert.StartsWith("![photo](data:image/png;base64,", md);
+        Assert.StartsWith("![photo](data:image/png;base64,", md, StringComparison.CurrentCulture);
         Assert.Equal($"![photo](data:image/png;base64,{Convert.ToBase64String(Png)})", md);
     }
 

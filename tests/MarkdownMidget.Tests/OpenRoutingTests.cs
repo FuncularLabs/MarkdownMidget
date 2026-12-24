@@ -40,9 +40,9 @@ public class OpenRoutingTests
         var route = OpenRouting.Plan(paths, noDocument: true, currentPath: null);
         Assert.Equal(paths[0], route.Here);
         Assert.Equal(paths.Skip(1).Take(10), route.Launch);
-        Assert.Contains("12.md", route.Notice());
+        Assert.Contains("12.md", route.Notice(), StringComparison.CurrentCulture);
         var started = new List<string>();
-        Assert.Contains("a.md", OpenRouting.LaunchAll([A, B], p => { if (p == A) throw new System.ComponentModel.Win32Exception(2); started.Add(p); }));
+        Assert.Contains("a.md", OpenRouting.LaunchAll([A, B], p => { if (p == A) throw new System.ComponentModel.Win32Exception(2); started.Add(p); }), StringComparison.CurrentCulture);
         Assert.Equal(new[] { B }, started);
         Assert.Null(OpenRouting.LaunchAll([B], _ => { }));
     }
@@ -54,7 +54,7 @@ public class OpenRoutingTests
         var plan = DropRouting.Plan([new("a.md", text), new("p.png", png), new("x.zip", text), new("dir", null), new("b.txt", text), new("c.md", text)], DropTarget.NoDocument, oneDocument: false);
         var (paths, notice) = OpenRouting.DocumentPaths(plan, [A, @"C:\p.png", @"C:\x.zip", @"C:\dir", @"C:\docs\b.txt", @"C:\docs\wrong.md"]);
         Assert.Equal(new[] { A, @"C:\docs\b.txt" }, paths);
-        Assert.Contains("c.md", notice);
+        Assert.Contains("c.md", notice, StringComparison.CurrentCulture);
         Assert.Empty(OpenRouting.DocumentPaths(plan, null).Paths);    // no path: no unsaved copy either
         Assert.Empty(OpenRouting.DocumentPaths(plan, [A]).Paths);     // lists that don't line up are not trusted
     }

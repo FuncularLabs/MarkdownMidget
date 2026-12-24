@@ -83,7 +83,7 @@ public class PickerParityTests
         var saveAs = FilePickerModel.ParseFilter(SecureUi.SaveFilter)[SecureUi.SaveFilterEncryptedIndex - 1];
         Assert.Equal(saveAs.Label, types[1].Label);
         Assert.Equal(saveAs.Patterns, types[1].Patterns);
-        Assert.StartsWith("Markdown (", types[request.FilterIndex - 1].Label);
+        Assert.StartsWith("Markdown (", types[request.FilterIndex - 1].Label, StringComparison.CurrentCulture);
     }
 
     /// <summary>The whole list, in order, for the filters call sites share. The setting

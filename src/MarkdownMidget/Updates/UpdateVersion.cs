@@ -22,9 +22,9 @@ internal sealed record UpdateVersion(Version Numeric, string? Prerelease) : ICom
         // Drop SemVer build metadata: 0.6.2+abc1234 is the same version as 0.6.2 and
         // must not fail to parse. An unreadable running version is what pushes the
         // update check onto its fallback paths, so it's worth not creating one.
-        var plus = s.IndexOf('+');
+        var plus = s.IndexOf('+', StringComparison.Ordinal);
         if (plus >= 0) s = s[..plus];
-        var dash = s.IndexOf('-');
+        var dash = s.IndexOf('-', StringComparison.Ordinal);
         var numericPart = dash < 0 ? s : s[..dash];
         var pre = dash < 0 ? null : s[(dash + 1)..];
         if (string.IsNullOrWhiteSpace(pre)) pre = null;

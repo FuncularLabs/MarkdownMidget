@@ -756,7 +756,7 @@ public class DropHandshakeTests
         // picked one fail in the same voice.
         Assert.Equal("Couldn't read notes.md.", DropHandshake.UnreadableNotice(["notes.md"]));
         // One file, one name: no list punctuation for a list of one.
-        Assert.DoesNotContain(",", DropHandshake.UnreadableNotice(["notes.md"]));
+        Assert.DoesNotContain(",", DropHandshake.UnreadableNotice(["notes.md"]), StringComparison.CurrentCulture);
     }
 
     [Fact]

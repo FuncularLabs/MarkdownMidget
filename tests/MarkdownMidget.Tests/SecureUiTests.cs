@@ -33,8 +33,8 @@ public class SecureUiTests
         Assert.Equal("*.md;*.markdown", SecureUi.OpenFilter(includeEncrypted: false).Split('|')[1]);
         Assert.Equal("*.md;*.markdown;*.mdenc", SecureUi.OpenFilter(includeEncrypted: true).Split('|')[1]);
         // Both keep the escape hatch.
-        Assert.Contains("All files (*.*)", SecureUi.OpenFilter(false));
-        Assert.Contains("All files (*.*)", SecureUi.OpenFilter(true));
+        Assert.Contains("All files (*.*)", SecureUi.OpenFilter(false), StringComparison.CurrentCulture);
+        Assert.Contains("All files (*.*)", SecureUi.OpenFilter(true), StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class SecureUiTests
         // FilterIndex is 1-based; if the filter string is ever reordered this
         // catches the constant going stale.
         var groups = SecureUi.SaveFilter.Split('|');
-        Assert.Contains("mdenc", groups[(SecureUi.SaveFilterEncryptedIndex - 1) * 2]);
+        Assert.Contains("mdenc", groups[(SecureUi.SaveFilterEncryptedIndex - 1) * 2], StringComparison.CurrentCulture);
     }
 
     // ---- what a save to a picked name asks first: Save As and "Save your current version as…" ----
@@ -92,7 +92,7 @@ public class SecureUiTests
     {
         var result = SecureUi.DescribeStrength(password);
         if (expectedFragment.Length == 0) Assert.Equal("", result);
-        else Assert.Contains(expectedFragment, result);
+        else Assert.Contains(expectedFragment, result, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class SecureUiTests
     {
         // The design's stated rule: a long passphrase must never score below a
         // short symbol-heavy password.
-        Assert.Contains("strong", SecureUi.DescribeStrength("correct horse battery staple"));
-        Assert.Contains("weak", SecureUi.DescribeStrength("P@s5!"));
+        Assert.Contains("strong", SecureUi.DescribeStrength("correct horse battery staple"), StringComparison.CurrentCulture);
+        Assert.Contains("weak", SecureUi.DescribeStrength("P@s5!"), StringComparison.CurrentCulture);
     }
 }

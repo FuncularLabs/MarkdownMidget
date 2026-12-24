@@ -523,7 +523,7 @@ public partial class MainWindow
     }
 
     /// <summary>WPF menu headers eat a single underscore as a mnemonic marker.</summary>
-    private static string Escape(string header) => header.Replace("_", "__");
+    private static string Escape(string header) => header.Replace("_", "__", StringComparison.Ordinal);
 
     /// <summary>True when the text before the flagged word ends with that same word —
     /// i.e. this occurrence is a duplicate of the one immediately before it.</summary>

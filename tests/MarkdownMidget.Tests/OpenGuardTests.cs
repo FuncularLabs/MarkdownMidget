@@ -241,7 +241,7 @@ public class OpenGuardTests : IDisposable
         // Unheld garbage is just a stale file: taken over, content replaced.
         File.WriteAllText(lockPath, "not a pid at all");
         Assert.Equal(OpenGuard.ProbeState.Free, guard.Acquire(path, Me, hwnd: 1).State);
-        Assert.StartsWith(Me + "\n", ReadLock(lockPath));
+        Assert.StartsWith(Me + "\n", ReadLock(lockPath), StringComparison.CurrentCulture);
         guard.Dispose();
 
         // Held garbage is "someone has it, no idea who": held by pid 0, hwnd 0, which
@@ -748,6 +748,8 @@ public class OpenGuardTests : IDisposable
         Assert.True(twice.Clear());
     }
 
+    private static readonly string[] SourceFlagOnly = { "--source" };
+
     [Fact]
     public void TheRelaunchCarriesOnlyTheUsersOwnReadOnly()
     {
@@ -762,7 +764,7 @@ public class OpenGuardTests : IDisposable
         var none = new ImposedReadOnly();
         Assert.Equal(new[] { doc }, MainWindow.RelaunchArguments(doc, readOnly: false, none, sourceMode: false));
         Assert.Equal(new[] { doc, "--readonly", "--source" }, MainWindow.RelaunchArguments(doc, readOnly: true, none, sourceMode: true));
-        Assert.Equal(new[] { "--source" }, MainWindow.RelaunchArguments(null, readOnly: false, none, sourceMode: true));
+        Assert.Equal(SourceFlagOnly, MainWindow.RelaunchArguments(null, readOnly: false, none, sourceMode: true));
         Assert.True(none.IsUsersOwn(readOnly: true));
         Assert.False(none.IsUsersOwn(readOnly: false));
 
@@ -790,6 +792,8 @@ public class OpenGuardTests : IDisposable
         Assert.True(cleared.IsUsersOwn(readOnly: true));
     }
 
+    private static readonly string[] NewFlagOnly = { "--new" };
+
     [Fact]
     public void DocumentArgumentSkipsFlagValues()
     {
@@ -805,7 +809,7 @@ public class OpenGuardTests : IDisposable
         Assert.Equal(doc, MainWindow.DocumentArgument(new[] { "--readonly", doc, "--source" }));
         Assert.Equal(doc, MainWindow.DocumentArgument(new[] { "--recover", "abc", doc }));
         Assert.Null(MainWindow.DocumentArgument(new[] { "--recover", doc }));   // consumed as the id
-        Assert.Null(MainWindow.DocumentArgument(new[] { "--new" }));
+        Assert.Null(MainWindow.DocumentArgument(NewFlagOnly));
         Assert.Null(MainWindow.DocumentArgument(new[] { Doc("missing.md") }));
         Assert.Null(MainWindow.DocumentArgument(Array.Empty<string>()));
     }

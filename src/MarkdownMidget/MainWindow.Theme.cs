@@ -143,7 +143,7 @@ public partial class MainWindow
                 // WPF eats a single underscore and makes the next character an access
                 // key, so a theme called my_theme would show as "My Theme" with a
                 // phantom shortcut on T.
-                Header = theme.Name.Replace("_", "__"),
+                Header = theme.Name.Replace("_", "__", StringComparison.Ordinal),
                 Tag = theme.Key,
                 IsCheckable = true,
                 // Ticks what is ON SCREEN, not what is remembered. When a chosen theme

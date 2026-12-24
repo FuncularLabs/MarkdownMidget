@@ -51,6 +51,20 @@ public class BuiltInThemeTests
         }
     }
 
+    private static readonly string[] MenuThemeResources =
+    {
+        "themes/Amber-Phosphor.css",
+        "themes/Dracula.css",
+        "themes/GitHub-Dark-Dimmed.css",
+        "themes/GitHub-Light.css",
+        "themes/Midget-Solarized.css",
+        "themes/Obsidiminutive.css",
+        "themes/One-Light.css",
+        "themes/Red-Sparks-2X.css",
+        "themes/Red-Sparks.css",
+        "themes/Solarized-Light.css",
+    };
+
     [Fact]
     public void TheThemesTheMenuPromisesAreAllHere()
     {
@@ -62,19 +76,7 @@ public class BuiltInThemeTests
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Equal(new[]
-        {
-            "themes/Amber-Phosphor.css",
-            "themes/Dracula.css",
-            "themes/GitHub-Dark-Dimmed.css",
-            "themes/GitHub-Light.css",
-            "themes/Midget-Solarized.css",
-            "themes/Obsidiminutive.css",
-            "themes/One-Light.css",
-            "themes/Red-Sparks-2X.css",
-            "themes/Red-Sparks.css",
-            "themes/Solarized-Light.css",
-        }, shipped);
+        Assert.Equal(MenuThemeResources, shipped);
     }
 
     [Fact]
@@ -174,14 +176,16 @@ public class BuiltInThemeTests
         return reader.ReadToEnd();
     }
 
+    private static readonly string[] MenuThemeNames = { "Amber Phosphor", "Dracula", "GitHub Dark Dimmed", "GitHub Light", "Midget Solarized",
+        "Obsidiminutive", "One Light", "Red Sparks 2X", "Red Sparks", "Solarized Light" };
+
     [Fact]
     public void TheirNamesSurviveTheTripThroughTheMenu()
         // The filenames carry their own capitalisation because the display name is
         // derived from them and nothing else — `github-light.css` would appear as
         // "Github Light", which is not what the theme is called.
         => Assert.Equal(
-            new[] { "Amber Phosphor", "Dracula", "GitHub Dark Dimmed", "GitHub Light", "Midget Solarized",
-                    "Obsidiminutive", "One Light", "Red Sparks 2X", "Red Sparks", "Solarized Light" },
+            MenuThemeNames,
             App.GetManifestResourceNames()
                 .Where(n => n.StartsWith("themes/", StringComparison.Ordinal))
                 .OrderBy(n => n, StringComparer.Ordinal)
@@ -404,6 +408,8 @@ public class BuiltInThemeTests
             Blocks(Read(resource)));
     }
 
+    private static readonly string[] FontSizeOnly = { "--mdm-font-size" };
+
     [Fact]
     public void TheOnlyDifferenceBetweenRedSparksAndItsTwoXIsTheSize()
     {
@@ -419,7 +425,7 @@ public class BuiltInThemeTests
         var (a, b) = (Variables(Read(RedSparks)), Variables(Read(RedSparks2X)));
         Assert.Equal(a.Keys.OrderBy(k => k, StringComparer.Ordinal),
                      b.Keys.OrderBy(k => k, StringComparer.Ordinal));
-        Assert.Equal(new[] { "--mdm-font-size" },
+        Assert.Equal(FontSizeOnly,
             a.Where(kv => b[kv.Key] != kv.Value).Select(kv => kv.Key)
              .OrderBy(k => k, StringComparer.Ordinal).ToArray());
         Assert.Equal("16px", a["--mdm-font-size"]);
@@ -503,6 +509,8 @@ public class BuiltInThemeTests
             .Where(c => Rgb(c.Value) is not (_, 0, 0)).Select(c => $"{c.Name}: {c.Value}").ToArray());
     }
 
+    private static readonly char[] SpacesAndCommas = { ' ', ',' };
+
     /// <summary>Every colour a theme file states, in every declaration, rules included, except the
     /// printed row stripe, which is white in a night palette (no ink rather than a colour). Every
     /// value has to be one this can read, so a colour written some other way fails loudly.</summary>
@@ -512,14 +520,14 @@ public class BuiltInThemeTests
         var bare = Regex.Replace(Read(resource), @"/\*.*?\*/", " ", RegexOptions.Singleline);
         var declarations = Regex.Matches(bare, @"\{([^{}]*)\}")
             .SelectMany(block => block.Groups[1].Value.Split(';'))
-            .Where(d => d.Contains(':'))
-            .Select(d => (Name: d[..d.IndexOf(':')].Trim(), Value: d[(d.IndexOf(':') + 1)..].Trim()))
+            .Where(d => d.Contains(':', StringComparison.Ordinal))
+            .Select(d => (Name: d[..d.IndexOf(':', StringComparison.Ordinal)].Trim(), Value: d[(d.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim()))
             .Where(d => d.Name != "--mdm-print-row-alt-bg")
             .ToArray();
         const string colour = @"#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)";
         var unreadable = declarations
             .SelectMany(d => Regex.Replace(Regex.Replace(d.Value, colour, " "), "\"[^\"]*\"", " ")
-                .Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Split(SpacesAndCommas, StringSplitOptions.RemoveEmptyEntries)
                 .Where(word => !Regex.IsMatch(word, @"^-?[\d.]+(px|em|%)?$") && !AmberKeywords.Contains(word))
                 .Select(word => $"{d.Name}: {word}"))
             .ToArray();
@@ -725,7 +733,7 @@ public class BuiltInThemeTests
         var vars = Effective(resource);
         var floor = BodyTextFloors.TryGetValue(resource, out var exempt) ? exempt : 4.5;
         var dim = DimTextPairs[resource];
-        var failures = ReachableTextPairs(Variables(Read(resource)), resource)
+        var failures = ReachableTextPairs(Variables(Read(resource)))
             .Select(p => (Key: $"{p.Fg} on {p.Bg}", p.Fg, p.Bg,
                           Ratio: Contrast(Rgb(vars[p.Fg]), Rgb(vars[p.Bg]))))
             .Where(p => p.Ratio < (dim.TryGetValue(p.Key, out var recorded) ? recorded : floor))
@@ -747,7 +755,7 @@ public class BuiltInThemeTests
         // of what a palette does today and never a list of floors nobody rechecks.
         var vars = Effective(resource);
         var floor = BodyTextFloors.TryGetValue(resource, out var exempt) ? exempt : 4.5;
-        var reachable = ReachableTextPairs(Variables(Read(resource)), resource).ToDictionary(
+        var reachable = ReachableTextPairs(Variables(Read(resource))).ToDictionary(
             p => $"{p.Fg} on {p.Bg}", p => Contrast(Rgb(vars[p.Fg]), Rgb(vars[p.Bg])));
         foreach (var (key, recorded) in DimTextPairs[resource])
         {
@@ -773,7 +781,7 @@ public class BuiltInThemeTests
         // built-in, not Obsidiminutive alone - the sweep widened, and a completeness check
         // narrower than the thing it certifies is how the marker colour went unswept.
         var vars = Variables(Read(resource));
-        var inPairs = ReachableTextPairs(vars, resource).SelectMany(p => new[] { p.Fg, p.Bg }).ToHashSet();
+        var inPairs = ReachableTextPairs(vars).SelectMany(p => new[] { p.Fg, p.Bg }).ToHashSet();
         Assert.Equal(Array.Empty<string>(),
             vars.Keys.Where(k => !inPairs.Contains(k) && !NotText.ContainsKey(k)).OrderBy(k => k).ToArray());
     }
@@ -803,6 +811,8 @@ public class BuiltInThemeTests
         ["--mdm-print-row-alt-bg"] = "paper stripe under print's #000 text, 12:1 above",
     };
 
+    private static readonly string[] InlineTextVariables = { "--mdm-link", "--mdm-link-hover", "--mdm-strong" };
+
     /// <summary>
     /// Every text colour on every background it can be drawn on, by surface. Inline
     /// text - a link, its hover, bold - goes wherever a paragraph can, so it is crossed
@@ -814,11 +824,11 @@ public class BuiltInThemeTests
     /// this sweep covered a palette that leaves --mdm-strong alone.
     /// </summary>
     private static IEnumerable<(string Fg, string Bg)> ReachableTextPairs(
-        IReadOnlyDictionary<string, string> vars, string? resource = null)
+        IReadOnlyDictionary<string, string> vars)
     {
         var headings = vars.Keys.Where(k => k == "--mdm-heading" || Regex.IsMatch(k, @"^--mdm-h\d$")).ToArray();
         var tokens = vars.Keys.Where(k => k.StartsWith("--mdm-token-", StringComparison.Ordinal));
-        var inline = new[] { "--mdm-link", "--mdm-link-hover", "--mdm-strong" }.Where(vars.ContainsKey).ToArray();
+        var inline = InlineTextVariables.Where(vars.ContainsKey).ToArray();
         // A bullet or a number is text the theme paints, and it is drawn whether the theme
         // sets a colour for it or not - unset, it is the vendor's nord10, which is what the
         // page really renders and so what the sweep really has to measure. That is not a
@@ -897,6 +907,8 @@ public class BuiltInThemeTests
         Assert.Equal(Array.Empty<string>(), extra);
     }
 
+    private static readonly string[] MermaidThemes = { "default", "dark", "neutral", "forest", "base" };
+
     [Theory]
     [MemberData(nameof(BuiltIns))]
     public void EveryThemeNamesAMermaidThemeMermaidKnows(string resource)
@@ -905,8 +917,10 @@ public class BuiltInThemeTests
         // becomes an error box. The JS falls back rather than propagating that, but
         // a built-in relying on the fallback is a built-in with a typo in it.
         var value = Variables(Read(resource))["--mdm-mermaid-theme"];
-        Assert.Contains(value, new[] { "default", "dark", "neutral", "forest", "base" });
+        Assert.Contains(value, MermaidThemes);
     }
+
+    private static readonly string[] ColourSchemes = { "light", "dark" };
 
     [Theory]
     [MemberData(nameof(BuiltIns))]
@@ -917,7 +931,7 @@ public class BuiltInThemeTests
         // light against a dark page.
         var vars = Variables(Read(resource));
         var scheme = vars["--mdm-color-scheme"];
-        Assert.Contains(scheme, new[] { "light", "dark" });
+        Assert.Contains(scheme, ColourSchemes);
 
         // Derived from the page colour rather than trusted: a theme whose page is
         // darker than its text is a dark theme whatever it declares.

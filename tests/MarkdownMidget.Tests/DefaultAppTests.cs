@@ -90,7 +90,7 @@ public class DefaultAppTests
         DefaultApp.OpenSettings(true, build, launched.Add, told.Add);
         Assert.Equal([DefaultApp.SettingsUri(build)], launched);
         Assert.Empty(told);
-        Assert.Contains(page, DefaultApp.RegisterNote(build));
+        Assert.Contains(page, DefaultApp.RegisterNote(build), StringComparison.CurrentCulture);
     }
 
     [Theory]   // Register with Move hands off before its own message and Settings; the installed copy does both once its window has landed
@@ -108,8 +108,8 @@ public class DefaultAppTests
     [Fact]
     public void The_button_tooltip_says_to_register_first_while_the_button_is_greyed_out()
     {
-        Assert.Contains("Register as .md editor", DefaultApp.ButtonTip(registered: false));
-        Assert.DoesNotContain("first", DefaultApp.ButtonTip(registered: true));
+        Assert.Contains("Register as .md editor", DefaultApp.ButtonTip(registered: false), StringComparison.CurrentCulture);
+        Assert.DoesNotContain("first", DefaultApp.ButtonTip(registered: true), StringComparison.CurrentCulture);
     }
 
     [Theory]

@@ -111,7 +111,7 @@ internal static class FilePickerModel
         if (string.IsNullOrWhiteSpace(typed)) return null;
         var text = typed.Trim().Trim('"');
         if (text.Length == 0) return null;
-        if (text.Contains('%')) text = Environment.ExpandEnvironmentVariables(text);
+        if (text.Contains('%', StringComparison.Ordinal)) text = Environment.ExpandEnvironmentVariables(text);
         if (text == "~" || text.StartsWith("~\\", StringComparison.Ordinal) || text.StartsWith("~/", StringComparison.Ordinal))
             text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), text.Length > 1 ? text[2..] : "");
         // Reject the characters Windows will refuse anyway, so a stray "?" reads as

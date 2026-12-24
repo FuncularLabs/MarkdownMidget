@@ -33,7 +33,7 @@ public class FindDialogMarkupTests
     /// underscore as "__", so those are removed first.</summary>
     private static List<string> AccessKeys() =>
         Regex.Matches(Xaml(), "Content=\"([^\"]*)\"")
-            .Select(m => m.Groups[1].Value.Replace("__", ""))
+            .Select(m => m.Groups[1].Value.Replace("__", "", StringComparison.Ordinal))
             .Select(content => Regex.Match(content, "_(?<c>[A-Za-z0-9])"))
             .Where(k => k.Success)
             .Select(k => k.Groups["c"].Value.ToUpperInvariant())
@@ -77,8 +77,8 @@ public class FindDialogMarkupTests
         var listed = Regex.Matches(m.Groups["list"].Value, "(?<![A-Za-z])([A-Z])(?![A-Za-z])")
             .Select(x => x.Value).ToHashSet();
         Assert.Equal(AccessKeys().ToHashSet(), listed);
-        Assert.Contains("W three times", m.Groups["note"].Value);
-        Assert.Contains("N twice", m.Groups["note"].Value);
+        Assert.Contains("W three times", m.Groups["note"].Value, StringComparison.CurrentCulture);
+        Assert.Contains("N twice", m.Groups["note"].Value, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -88,12 +88,12 @@ public class FindDialogMarkupTests
         // one to forget, and nothing to tell you they had drifted (#5 F-15).
         foreach (var tip in new[] { "The current match, then find the next", "as one undo step" })
         {
-            Assert.DoesNotContain(tip, Xaml());
+            Assert.DoesNotContain(tip, Xaml(), StringComparison.CurrentCulture);
             Assert.Equal(1, Occurrences(CodeBehind(), tip));
         }
         // SetReadOnly is the one place that puts them on the buttons, and the
         // constructor calls it so they are there before the host ever does.
-        Assert.Contains("SetReadOnly(false);", CodeBehind());
+        Assert.Contains("SetReadOnly(false);", CodeBehind(), StringComparison.CurrentCulture);
         Assert.Equal(1, Occurrences(CodeBehind(), "ReplaceButton.ToolTip = readOnly"));
     }
 

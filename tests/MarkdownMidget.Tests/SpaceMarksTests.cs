@@ -105,7 +105,7 @@ public class SpaceMarksTests
         Assert.Equal(expected, Marks(document));
 
     public static TheoryData<string> Corpus() =>
-        [.. Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "Fixtures", "space-marks"), "*.md").Select(Path.GetFileName)!];
+        [.. Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "Fixtures", "space-marks"), "*.md").Select(f => Path.GetFileName(f))];
 
     /// <summary>Review finding 2: realistic documents, each written with · on exactly the
     /// spaces that should be marked; the input is the same file with every · a space.</summary>
@@ -113,7 +113,7 @@ public class SpaceMarksTests
     [MemberData(nameof(Corpus))]
     public void EachCorpusDocumentIsDottedExactlyWhereItsFileShows(string file)
     {
-        var expected = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "space-marks", file)).Replace("\r\n", "\n").Split('\n');
+        var expected = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "space-marks", file)).Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
         var state = SpaceMarks.State.Start;
         var wrong = new List<string>();
         for (var n = 0; n < expected.Length; n++)

@@ -80,7 +80,7 @@ public class IgnoreCommentsTests : IDisposable
     public void ANewWordGoesAtTheEndOfTheLastIgnoreCommentOutsideCode(string last, string after)
     {
         var md = $"<!-- cspell:ignore a1 -->\n\nText\n\n{last}\n\n<!-- cspell:words w1 -->\n\n```\n<!-- cspell:ignore fenced -->\n```\n";
-        Assert.Equal(md.Replace(last, after), Apply(md, IgnoreComments.Insertion(md, MarkdownCodeRanges.Find(md), "zork")));
+        Assert.Equal(md.Replace(last, after, StringComparison.Ordinal), Apply(md, IgnoreComments.Insertion(md, MarkdownCodeRanges.Find(md), "zork")));
     }
 
     [Theory]   // code the code ranges miss: the word goes into a comment that starts a line, or a new one, never into the code
@@ -108,7 +108,7 @@ public class IgnoreCommentsTests : IDisposable
         var after = Apply(md, IgnoreComments.Insertion(md, MarkdownCodeRanges.Find(md), "zork"));
         Assert.Equal(expected, after);
         var again = Apply(after, IgnoreComments.Insertion(after, MarkdownCodeRanges.Find(after), "blorp"));
-        Assert.Equal(after.Replace("zork", "zork blorp"), again);
+        Assert.Equal(after.Replace("zork", "zork blorp", StringComparison.Ordinal), again);
         Assert.Equal(["zork", "blorp"], SourceWords(again).TakeLast(2));
     }
 
@@ -136,7 +136,7 @@ public class IgnoreCommentsTests : IDisposable
     [InlineData("a <!-- b\n")]                                               // running text: the blank line ends it
     public void TextThatEndsOutsideAnyBlock_GetsTheNewComment(string md)
     {
-        var nl = md.Contains("\r\n") ? "\r\n" : "\n";
+        var nl = md.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         Assert.Equal(md + nl + "<!-- cspell:ignore zork -->" + nl, Apply(md, IgnoreComments.Insertion(md, MarkdownCodeRanges.Find(md), "zork")));
     }
 
@@ -158,7 +158,7 @@ public class IgnoreCommentsTests : IDisposable
     public void TheItemsTooltipSaysWhyItIsGreyedOut(string word, bool readOnly, bool unwritable)
     {
         var tip = MainWindow.IgnoreInDocumentTip(word, readOnly);
-        Assert.StartsWith("Saved in this document", tip);
+        Assert.StartsWith("Saved in this document", tip, StringComparison.CurrentCulture);
         Assert.Equal(unwritable, tip.Contains("a comma or a >", StringComparison.Ordinal));
         Assert.Equal(readOnly, tip.EndsWith("The document is read-only.", StringComparison.Ordinal));
     }
@@ -175,7 +175,7 @@ public class IgnoreCommentsTests : IDisposable
     public void TheSourceViewReadsWindowsLineEndingsAsItReadsUnixOnes(string name, string md, string[] html, string[] words)
     {
         _ = html;
-        Assert.True(words.SequenceEqual(SourceWords(md.Replace("\n", "\r\n"))), name);
+        Assert.True(words.SequenceEqual(SourceWords(md.Replace("\n", "\r\n", StringComparison.Ordinal))), name);
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public class IgnoreCommentsTests : IDisposable
     public void TheSourceViewDropsHitsInsideADirectiveComment_AndKeepsProseAndOtherComments()
     {
         const string md = "Teh <!-- cspell:ignore Hamill --> and <!-- a nother note --> end";
-        List<(int Start, int Length)> hits = [(0, 3), (md.IndexOf("cspell"), 6), (md.IndexOf("Hamill"), 6), (md.IndexOf("nother"), 6)];
+        List<(int Start, int Length)> hits = [(0, 3), (md.IndexOf("cspell", StringComparison.CurrentCulture), 6), (md.IndexOf("Hamill", StringComparison.CurrentCulture), 6), (md.IndexOf("nother", StringComparison.CurrentCulture), 6)];
         Assert.Equal([hits[0], hits[3]], IgnoreComments.Outside(hits, IgnoreComments.Find(md, [])));
         Assert.Same(hits, IgnoreComments.Outside(hits, []));
     }

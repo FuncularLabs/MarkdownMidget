@@ -204,7 +204,7 @@ public class ImageCopyTests
         // it on a canvas it can read; without this header that load fails (image-copy.js).
         Assert.Equal("Content-Type: image/svg+xml\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-cache",
             DocAsset.ResponseHeaders(".svg"));
-        Assert.StartsWith("Content-Type: application/octet-stream\r\n", DocAsset.ResponseHeaders(".exe"));
+        Assert.StartsWith("Content-Type: application/octet-stream\r\n", DocAsset.ResponseHeaders(".exe"), StringComparison.CurrentCulture);
         // The reload's own query (mdm-copy=<token>) is no part of the file it asks for.
         Assert.Equal(@"C:\docs\img\x.png", DocAsset.ResolveWithinRoot(@"C:\docs", "https://mdm-doc.invalid/img/x.png?mdm-copy=3"));
     }

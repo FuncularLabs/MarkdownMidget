@@ -215,7 +215,7 @@ internal sealed class ThemeStore
         assembly.GetManifestResourceNames()
             .Where(n => n.StartsWith(ResourcePrefix, StringComparison.Ordinal))
             .Select(n => n[ResourcePrefix.Length..])
-            .Where(leaf => leaf.Length > 0 && !leaf.Contains('/') && !leaf.Contains('\\'));
+            .Where(leaf => leaf.Length > 0 && !leaf.Contains('/', StringComparison.Ordinal) && !leaf.Contains('\\', StringComparison.Ordinal));
 
     /// <summary>
     /// Put the commented sample in <c>custom\</c> — but only into an empty folder.

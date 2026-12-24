@@ -271,7 +271,7 @@ internal static class RegistrationService
                     }
                     if (toRemove.Count > 0)
                     {
-                        foreach (var ch in toRemove) order = order.Replace(ch.ToString(), string.Empty);
+                        foreach (var ch in toRemove) order = order.Replace(ch.ToString(), string.Empty, StringComparison.Ordinal);
                         mru.SetValue("MRUList", order);
                     }
                 }

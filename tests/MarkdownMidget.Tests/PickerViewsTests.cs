@@ -224,7 +224,7 @@ public sealed class PickerViewsTests : IDisposable
         // The first change finds the lock taken and waits; the second is queued during that wait
         // and given half a second to get in first. Queued behind the first, it can't.
         new PickerViewStore(_dir).Update(f => PickerViews.Apply(f, @"C:\Seed", View(PickerColumn.Name), T0));
-        var held = new FileStream(ViewsPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        using var held = new FileStream(ViewsPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         using var secondApplied = new ManualResetEventSlim();
         PickerViewStore? store = null;
         Task? second = null;
@@ -343,11 +343,13 @@ public sealed class PickerViewsTests : IDisposable
         PickerViewsFile? written = null;
         await new PickerViewStore(_dir).UpdateLater(f => PickerViews.Apply(f, @"C:\Alpha", View(PickerColumn.Type), T0), f => written = f);
         Same(View(PickerColumn.Size), PickerViews.Resolve(written!, @"C:\Elsewhere"));   // the other window's default
-        Same(View(PickerColumn.Type), PickerViews.Resolve(written, @"C:\Alpha"));
+        Same(View(PickerColumn.Type), PickerViews.Resolve(written!, @"C:\Alpha"));
         var failed = false;
         await new PickerViewStore(Path.Combine(_dir, "\0bad"), _ => { }).UpdateLater(_ => { }, _ => failed = true);
         Assert.False(failed);   // nothing written, nothing handed back
     }
+
+    private static readonly string[] GoneAndHereFolders = { @"C:\GoneA", @"C:\Here", @"C:\GoneC" };
 
     [Fact]
     public async Task CleanupRunsOnceAndKeepsAnEntryAnotherWindowChangedMeanwhile()
@@ -356,7 +358,7 @@ public sealed class PickerViewsTests : IDisposable
         store.Update(f =>
         {
             PickerViews.Apply(f, @"C:\Seed", View(PickerColumn.Name), T0);
-            foreach (var folder in new[] { @"C:\GoneA", @"C:\Here", @"C:\GoneC" }) PickerViews.Apply(f, folder, View(PickerColumn.Size), T0);
+            foreach (var folder in GoneAndHereFolders) PickerViews.Apply(f, folder, View(PickerColumn.Size), T0);
         });
         var other = new PickerViewStore(_dir);
         await store.CleanOnce(folder =>

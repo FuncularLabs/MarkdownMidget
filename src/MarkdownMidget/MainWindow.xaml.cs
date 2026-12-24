@@ -111,12 +111,12 @@ public partial class MainWindow : Window
 
     private readonly List<string> _recentFiles = new();
     private string _pageWidth = "landscape"; // portrait | landscape | full (persisted)
-    private bool _startReadOnly;
+    private readonly bool _startReadOnly;
     private bool _startInSource;  // --source: open showing the raw markdown
-    private bool _isHelpWindow;
+    private readonly bool _isHelpWindow;
     // --new: force a blank editable document regardless of _startWithBlankDocument,
     // so File ▸ New always lands you somewhere you can type, never on the splash.
-    private bool _forceBlankDocument;
+    private readonly bool _forceBlankDocument;
     private string? _lastSeenChangelogVersion;
     private bool _readOnly;
     private bool _closed;            // closed/no-document state — shows ClosedSplash
@@ -683,7 +683,7 @@ public partial class MainWindow : Window
                 var built = await BuildSpellItemsAsync(s, WysiwygReplace(s), trailingSeparator: false);
                 spellRoot.Items.Clear();
                 foreach (var it in built) spellRoot.Items.Add(it);
-                spellRoot.Header = $"Spellin_g: {s.Word.Replace("_", "__")}";
+                spellRoot.Header = $"Spellin_g: {s.Word.Replace("_", "__", StringComparison.Ordinal)}";
                 spellRoot.Visibility = Visibility.Visible;
                 if (spellSep is not null) spellSep.Visibility = Visibility.Visible;
             }
@@ -3257,7 +3257,7 @@ public partial class MainWindow : Window
         var dir = Path.GetDirectoryName(_currentPath) ?? "";
         var nameNoExt = Path.GetFileNameWithoutExtension(_currentPath);
         var ext = Path.GetExtension(_currentPath);
-        var suggested = Path.GetFileName(backupPath).Replace(".bak", "");
+        var suggested = Path.GetFileName(backupPath).Replace(".bak", "", StringComparison.Ordinal);
         var picked = Picker.FilePickerService.Show(this, Secure.SecureUi.SaveYourVersionRequest(_docEncrypted, ext) with
         {
             InitialDirectory = dir,
@@ -4147,7 +4147,7 @@ public partial class MainWindow : Window
             // claim the same key and pressing it would cycle rather than open.
             // Double the underscores in the name itself - WPF eats a single one and
             // turns the next character into a stray access key.
-            var name = Path.GetFileName(path).Replace("_", "__");
+            var name = Path.GetFileName(path).Replace("_", "__", StringComparison.Ordinal);
             var header = i <= 9 ? $"_{i} {name}" : $"{i} {name}";
             var item = new MenuItem { Header = header, Tag = path, ToolTip = path };
             item.Click += RecentItem_Click;
@@ -4244,7 +4244,7 @@ public partial class MainWindow : Window
     private int _recentLimit = 10;           // persisted; Open Recent length
     private bool _settingsUnknown;           // the settings read failed: never write this session
     private bool _backupEnabled = true;      // persisted; keep a crash copy of unsaved work
-    private string? _recoverSessionId;       // --recover <id>: restore exactly this snapshot
+    private readonly string? _recoverSessionId;     // --recover <id>: restore exactly this snapshot
     private Rect? _savedBounds;              // persisted; normal (un-maximized) bounds
     private bool _savedMaximized;
     private bool _startWithBlankDocument;    // persisted; startup lands on a blank doc

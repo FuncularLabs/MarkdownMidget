@@ -58,7 +58,7 @@ public class SecureMarkdownFileTests : IDisposable
             }));
 
         Assert.Equal(SecureMarkdownError.WriteVerificationFailed, ex.Error);
-        Assert.Contains("left untouched", ex.Message);
+        Assert.Contains("left untouched", ex.Message, StringComparison.CurrentCulture);
         Assert.Equal(originalBytes, File.ReadAllBytes(p));            // byte-identical original
         Assert.Equal("the good version", SecureMarkdownFile.Load(p, "pw"));
         Assert.Single(Directory.GetFiles(_dir));                      // temp cleaned up
@@ -91,7 +91,7 @@ public class SecureMarkdownFileTests : IDisposable
             seen.Add(Encoding.Latin1.GetString(File.ReadAllBytes(tmp)));
         });
         seen.AddRange(Directory.GetFiles(_dir).Select(f => Encoding.Latin1.GetString(File.ReadAllBytes(f))));
-        Assert.All(seen, content => Assert.DoesNotContain(sentinel, content));
+        Assert.All(seen, content => Assert.DoesNotContain(sentinel, content, StringComparison.CurrentCulture));
     }
 
     [Fact]

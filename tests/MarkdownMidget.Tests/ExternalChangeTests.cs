@@ -36,7 +36,7 @@ public class ExternalChangeTests
     public void LineEndingOnlyRewriteIsNotAChange()
     {
         var diskBaseline = Folded(OnDisk);                         // loaded CRLF
-        var rewritten = Folded(OnDisk.Replace("\r\n", "\n"));      // dos2unix ran on it
+        var rewritten = Folded(OnDisk.Replace("\r\n", "\n", StringComparison.Ordinal));      // dos2unix ran on it
 
         Assert.False(ExternalChange.IsRealChange(rewritten, Normalised, diskBaseline));
     }

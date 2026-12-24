@@ -128,15 +128,15 @@ public class CssValidatorTests
     public void AnUnclosedBlockIsReported()
     {
         var p = Reject(":root {\n  --mdm-text: #111;\n");
-        Assert.Contains("never closed", p.Message);
-        Assert.Contains("ends inside a block", p.Message);
+        Assert.Contains("never closed", p.Message, StringComparison.CurrentCulture);
+        Assert.Contains("ends inside a block", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
     public void SeveralUnclosedBlocksSayHowMany()
     {
         var p = Reject("@media print {\n  :root {\n    --mdm-text: #111;\n");
-        Assert.Contains("2 `{` are never closed", p.Message);
+        Assert.Contains("2 `{` are never closed", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class CssValidatorTests
         var p = Reject(":root { --mdm-text: #111; }\n}\n");
         Assert.Equal(2, p.Line);
         Assert.Equal(1, p.Column);
-        Assert.Contains("never opened", p.Message);
+        Assert.Contains("never opened", p.Message, StringComparison.CurrentCulture);
     }
 
     // ---- comments and strings ----
@@ -158,7 +158,7 @@ public class CssValidatorTests
         var p = Reject(":root { --mdm-text: #111; }\n/* note\n:root { --mdm-page-bg: #fff; }\n");
         Assert.Equal(2, p.Line);
         Assert.Equal(1, p.Column);
-        Assert.Contains("`*/`", p.Message);
+        Assert.Contains("`*/`", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -175,7 +175,7 @@ public class CssValidatorTests
         var p = Reject(":root {\n  --mdm-font: \"Segoe UI;\n  --mdm-text: red;\n}\n");
         Assert.Equal(2, p.Line);
         Assert.Equal(15, p.Column);
-        Assert.Contains("never closed", p.Message);
+        Assert.Contains("never closed", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public class CssValidatorTests
         var p = Reject(":root {\n  --mdm-text #111;\n}\n");
         Assert.Equal(2, p.Line);
         Assert.Equal(3, p.Column);
-        Assert.Contains("no `:`", p.Message);
+        Assert.Contains("no `:`", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public class CssValidatorTests
         // must still be reported where the declaration STARTS. Pointing at the brace
         // that revealed it sends the author to the wrong end of the line.
         var p = Reject(":root { --mdm-text red }");
-        Assert.Contains("no `:`", p.Message);
+        Assert.Contains("no `:`", p.Message, StringComparison.CurrentCulture);
         Assert.Equal(1, p.Line);
         Assert.Equal(9, p.Column);
     }
@@ -262,7 +262,7 @@ public class CssValidatorTests
         // refusing a whole theme over a token that fetches nothing.
         Accept(":root { --mdm-fallback: @import; }");
         // ...while the real thing, at the start of a run, is still refused.
-        Assert.Contains("@import", Reject("@import 'x.css';").Message);
+        Assert.Contains("@import", Reject("@import 'x.css';").Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -276,7 +276,7 @@ public class CssValidatorTests
         // fooled — but it lands in the SELECTOR run, terminated by `{`, so the
         // declaration after it is still judged on its own.
         var p = Reject("a:hover {\n  color red;\n}\n");
-        Assert.Contains("no `:`", p.Message);
+        Assert.Contains("no `:`", p.Message, StringComparison.CurrentCulture);
     }
 
     // ---- the network rules ----
@@ -285,27 +285,27 @@ public class CssValidatorTests
     public void AnHttpsUrlIsRefused()
     {
         var p = Reject(":root { --mdm-bg: url(\"https://tracker.example/pixel.png\"); }");
-        Assert.Contains("outside the app", p.Message);
-        Assert.Contains("data:", p.Message);
+        Assert.Contains("outside the app", p.Message, StringComparison.CurrentCulture);
+        Assert.Contains("data:", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
     public void AnHttpUrlIsRefused()
-        => Assert.Contains("outside the app", Reject(".x { background: url(http://a/b.png); }").Message);
+        => Assert.Contains("outside the app", Reject(".x { background: url(http://a/b.png); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void AProtocolRelativeUrlIsRefused()
         // `//host/x` inherits the page's scheme and is a request like any other. It
         // is also the form most likely to be mistaken for a path.
-        => Assert.Contains("outside the app", Reject(".x { background: url(//a/b.png); }").Message);
+        => Assert.Contains("outside the app", Reject(".x { background: url(//a/b.png); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void AUrlWithoutQuotesIsStillChecked()
-        => Assert.Contains("outside the app", Reject(".x { background: url( https://a/b.png ); }").Message);
+        => Assert.Contains("outside the app", Reject(".x { background: url( https://a/b.png ); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void UrlIsMatchedCaseInsensitively()
-        => Assert.Contains("outside the app", Reject(".x { background: URL(HTTPS://a/b.png); }").Message);
+        => Assert.Contains("outside the app", Reject(".x { background: URL(HTTPS://a/b.png); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void ARelativeUrlIsRefusedWithItsOwnReason()
@@ -315,9 +315,9 @@ public class CssValidatorTests
         // cannot keep. A theme's `url(texture.png)` resolves against the open
         // document's folder, never the themes folder.
         var p = Reject(".x { background: url(texture.png); }");
-        Assert.Contains("relative", p.Message);
-        Assert.DoesNotContain("outside the app", p.Message);
-        Assert.Contains("open document", p.Message);
+        Assert.Contains("relative", p.Message, StringComparison.CurrentCulture);
+        Assert.DoesNotContain("outside the app", p.Message, StringComparison.CurrentCulture);
+        Assert.Contains("open document", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -354,7 +354,7 @@ public class CssValidatorTests
         // punctuation, so the file has to be refused for the paren rather than for
         // whichever brace looks unbalanced afterwards.
         var p = Reject(".x { background: url(data:text/plain,abc; color: red; }");
-        Assert.Contains("`url(` is never closed", p.Message);
+        Assert.Contains("`url(` is never closed", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -366,13 +366,13 @@ public class CssValidatorTests
     {
         var p = Reject("@import \"https://example.com/theme.css\";\n:root { --mdm-text: red; }");
         Assert.Equal(1, p.Line);
-        Assert.Contains("@import", p.Message);
+        Assert.Contains("@import", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
     public void ImportIsRefusedEvenWithoutUrlParentheses()
         // The string form would slip past a check that only looks for `url(`.
-        => Assert.Contains("@import", Reject("@import 'other.css';").Message);
+        => Assert.Contains("@import", Reject("@import 'other.css';").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void ImportInsideAStringIsNotAnAtRule()
@@ -391,7 +391,7 @@ public class CssValidatorTests
         foreach (var spelling in new[] { "\\75 rl", "u\\72 l", "\\000075rl" })
         {
             var p = Reject(":root { --a: " + spelling + "(\"https://evil.example/beacon.png\"); }");
-            Assert.Contains("backslash escapes", p.Message);
+            Assert.Contains("backslash escapes", p.Message, StringComparison.CurrentCulture);
         }
     }
 
@@ -409,7 +409,7 @@ public class CssValidatorTests
             ".x { background: src(\"https://evil.example/a.png\"); }",
         })
         {
-            Assert.Contains("outside the app", Reject(css).Message);
+            Assert.Contains("outside the app", Reject(css).Message, StringComparison.CurrentCulture);
         }
     }
 
@@ -422,8 +422,8 @@ public class CssValidatorTests
         foreach (var url in new[] { "ftp://h/a.png", "file:///C:/windows/win.ini", "blob:https://h/abc" })
         {
             var p = Reject(".x { background: url(" + url + "); }");
-            Assert.Contains("outside the app", p.Message);
-            Assert.DoesNotContain("relative", p.Message);
+            Assert.Contains("outside the app", p.Message, StringComparison.CurrentCulture);
+            Assert.DoesNotContain("relative", p.Message, StringComparison.CurrentCulture);
         }
     }
 
@@ -439,17 +439,17 @@ public class CssValidatorTests
         // `/logo.png` has no scheme, so it is the relative case — it resolves against
         // the document's origin, which is not the themes folder either.
         var p = Reject(".x { background: url(/logo.png); }");
-        Assert.Contains("relative", p.Message);
+        Assert.Contains("relative", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
     public void WhitespaceInsideTheQuotesIsSkippedToo()
         => Assert.Contains("outside the app",
-            Reject(".x { background: url(\" https://a/b.png\"); }").Message);
+            Reject(".x { background: url(\" https://a/b.png\"); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void ImportIsMatchedCaseInsensitively()
-        => Assert.Contains("@import", Reject("@IMPORT 'x.css';").Message);
+        => Assert.Contains("@import", Reject("@IMPORT 'x.css';").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void AStatementAtTheTopLevelIsNotADeclaration()
@@ -465,14 +465,14 @@ public class CssValidatorTests
         // existed only to be cautious and that no test could distinguish.
         var p = Reject("nonsense;\n:root { --a: red; }");
         Assert.Equal(1, p.Line);
-        Assert.Contains("no `:`", p.Message);
+        Assert.Contains("no `:`", p.Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
     public void ADeclarationThatIsOnlyAStringIsStillMissingItsColon()
         // A string counts as run content. Without that, a run whose entire body is
         // quoted looks empty and slips past the colon check.
-        => Assert.Contains("no `:`", Reject(".x { \"abc\"; }").Message);
+        => Assert.Contains("no `:`", Reject(".x { \"abc\"; }").Message, StringComparison.CurrentCulture);
 
 
     [Fact]
@@ -511,7 +511,7 @@ public class CssValidatorTests
         })
         {
             var css = ".x { background-image: image-set(\"" + url + "\" 1x); }";
-            Assert.Contains("outside the app", Reject(css).Message);
+            Assert.Contains("outside the app", Reject(css).Message, StringComparison.CurrentCulture);
         }
     }
 
@@ -521,7 +521,7 @@ public class CssValidatorTests
         // the scheme unreadable. Right answer, wrong reason, and the reason is the
         // whole product.
         => Assert.Contains("outside the app",
-            Reject(".x { background: url(\"\\68ttp://evil.example/a.png\"); }").Message);
+            Reject(".x { background: url(\"\\68ttp://evil.example/a.png\"); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void OrdinaryTextWithAColonIsNotAUrl()
@@ -555,8 +555,8 @@ public class CssValidatorTests
     {
         // Two separate places assumed a double quote: the quote skip in the url()
         // reader, and the string scanner that feeds the scheme check.
-        Assert.Contains("outside the app", Reject(".x { background: url('https://a/b.png'); }").Message);
-        Assert.Contains("outside the app", Reject(".x { background-image: image-set('https://a/b.png' 1x); }").Message);
+        Assert.Contains("outside the app", Reject(".x { background: url('https://a/b.png'); }").Message, StringComparison.CurrentCulture);
+        Assert.Contains("outside the app", Reject(".x { background-image: image-set('https://a/b.png' 1x); }").Message, StringComparison.CurrentCulture);
         Accept(".x { background: url('data:image/gif;base64,R0lGODlh'); }");
     }
 
@@ -565,7 +565,7 @@ public class CssValidatorTests
         // Without the `paren > 0` guard the counter goes negative and every `;` and
         // `}` after it stops being punctuation, so the rest of the file is accepted
         // no matter what is in it.
-        => Assert.Contains("no `:`", Reject(".x { ) ; --a red; }").Message);
+        => Assert.Contains("no `:`", Reject(".x { ) ; --a red; }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void AnUnclosedParenthesisIsReportedWhereItOpens()
@@ -604,7 +604,7 @@ public class CssValidatorTests
         // `SchemeOf` is what decides remote-vs-relative, so its character set is not
         // cosmetic: drop the `.` and `soap.beep://x` becomes "a relative path".
         => Assert.Contains("outside the app",
-            Reject(".x { background: url(soap.beep+v1-x://h/a.png); }").Message);
+            Reject(".x { background: url(soap.beep+v1-x://h/a.png); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void AnEscapedNewlineInsideAStringIsAContinuation()
@@ -614,14 +614,14 @@ public class CssValidatorTests
         // used the two-character `\n`, which in CSS escapes the letter `n` — a
         // different rule, and one that already passed, so it proved nothing.
         => Assert.Contains("outside the app",
-            Reject(".x { background-image: image-set(\"htt\\\np://evil.example/a.png\" 1x); }").Message);
+            Reject(".x { background-image: image-set(\"htt\\\np://evil.example/a.png\" 1x); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void SomethingThatIsNotASchemeIsCalledRelative()
         // `12:30` has no scheme — a scheme starts with a letter — so a url() holding
         // one is a relative reference and gets the message that says so, not the one
         // about network requests.
-        => Assert.Contains("relative", Reject(".x { background: url(12:30); }").Message);
+        => Assert.Contains("relative", Reject(".x { background: url(12:30); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void NestedUnclosedParenthesesReportTheOuterOne()
@@ -643,7 +643,7 @@ public class CssValidatorTests
         Accept(".x::before { content: \"\\0\"; }");
         // ...and one of those must not become a way through, either.
         Assert.Contains("outside the app",
-            Reject(".x { background-image: image-set(\"\\D800https://evil.example/a.png\" 1x); }").Message);
+            Reject(".x { background-image: image-set(\"\\D800https://evil.example/a.png\" 1x); }").Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -669,7 +669,7 @@ public class CssValidatorTests
         })
         {
             var css = ".x { background-image: image-set(\"" + url + "\" 1x); }";
-            Assert.Contains("outside the app", Reject(css).Message);
+            Assert.Contains("outside the app", Reject(css).Message, StringComparison.CurrentCulture);
         }
     }
 
@@ -683,7 +683,7 @@ public class CssValidatorTests
         {
             var css = ".x { background-image: image-set(\"htt\\" + newline +
                       "p://evil.example/a.png\" 1x); }";
-            Assert.Contains("outside the app", Reject(css).Message);
+            Assert.Contains("outside the app", Reject(css).Message, StringComparison.CurrentCulture);
         }
     }
 
@@ -724,7 +724,7 @@ public class CssValidatorTests
             "a[title=\"x\"] { color: red; }",
         })
         {
-            Assert.Contains("tests a VALUE", Reject(css).Message);
+            Assert.Contains("tests a VALUE", Reject(css).Message, StringComparison.CurrentCulture);
         }
     }
 
@@ -745,7 +745,7 @@ public class CssValidatorTests
         Accept(".x::before { content: \"\\41z\"; }");
         // The decoder still has to join what it should: `\68` + `ttps://` is a URL.
         Assert.Contains("outside the app",
-            Reject(".x { background-image: image-set(\"\\68ttps://evil.example/a\" 1x); }").Message);
+            Reject(".x { background-image: image-set(\"\\68ttps://evil.example/a\" 1x); }").Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -753,7 +753,7 @@ public class CssValidatorTests
         // The `url()` path had every reason the string path did and none of the
         // normalisation, so a tab after the colon made a remote URL look relative.
         => Assert.Contains("outside the app",
-            Reject(".x { background: url(\"http:\t//evil.example/a.png\"); }").Message);
+            Reject(".x { background: url(\"http:\t//evil.example/a.png\"); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void ATrailingBackslashDoesNotRunOffTheEnd()
@@ -791,7 +791,7 @@ public class CssValidatorTests
             "@media print { .b { background-image: image-set(\"https://evil.example/a.png\" 1x); } }",
         })
         {
-            Assert.Contains("outside the app", Reject(css).Message);
+            Assert.Contains("outside the app", Reject(css).Message, StringComparison.CurrentCulture);
         }
     }
 
@@ -802,9 +802,9 @@ public class CssValidatorTests
         // `{`, `}` or `;`, so a `[` that never closes is confined to its statement
         // rather than switching the URL check off for the remainder of the file.
         Assert.Contains("outside the app", Reject(
-            "a[href { color: red; }\n.b { background-image: image-set(\"https://evil.example/a.png\" 1x); }").Message);
+            "a[href { color: red; }\n.b { background-image: image-set(\"https://evil.example/a.png\" 1x); }").Message, StringComparison.CurrentCulture);
         Assert.Contains("outside the app", Reject(
-            ".x { color: red[ }\n.b { background-image: image-set(\"https://evil.example/a.png\" 1x); }").Message);
+            ".x { color: red[ }\n.b { background-image: image-set(\"https://evil.example/a.png\" 1x); }").Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -812,7 +812,7 @@ public class CssValidatorTests
         // Without the guard the counter underflows and never returns to zero, which
         // disables the URL check for everything after it.
         => Assert.Contains("outside the app", Reject(
-            "a[href]] { color: red; }\n.b { background-image: image-set(\"https://evil.example/a.png\" 1x); }").Message);
+            "a[href]] { color: red; }\n.b { background-image: image-set(\"https://evil.example/a.png\" 1x); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void ALoneCarriageReturnOrFormFeedEndsAString()
@@ -834,7 +834,7 @@ public class CssValidatorTests
             // The fix is in the code and is right; this asserts only that the file
             // does not sail through. A payload whose quotes balance under BOTH
             // pairings is what would pin it, and I have not built one.
-            Assert.Contains("never closed", p.Message);
+            Assert.Contains("never closed", p.Message, StringComparison.CurrentCulture);
         }
     }
 
@@ -843,7 +843,7 @@ public class CssValidatorTests
         // The URL parser strips ALL leading C0 controls and spaces, not one — so a
         // single-character trim leaves two of them hiding a scheme.
         => Assert.Contains("outside the app", Reject(
-            ".b { background-image: image-set(\"\u0001\u0002https://evil.example/a.png\" 1x); }").Message);
+            ".b { background-image: image-set(\"\u0001\u0002https://evil.example/a.png\" 1x); }").Message, StringComparison.CurrentCulture);
 
     [Fact]
     public void TheSafetyScanRefusesWhatAThemeDoesNotNeed()
@@ -852,11 +852,11 @@ public class CssValidatorTests
         // in front of us is exploitable, because the cost of refusing a construct a
         // palette does not need is a message, and the cost of allowing one it can
         // misuse is a surface that four review rounds could not close by cleverness.
-        Assert.Contains(":has()", Reject("div:has(> img) { color: red; }").Message);
-        Assert.Contains("@font-face", Reject("@font-face { font-family: X; }").Message);
-        Assert.Contains("run script", Reject(".x { width: expression(alert(1)); }").Message);
-        Assert.Contains("attach script", Reject(".x { -moz-binding: url(x.xml#y); }").Message);
-        Assert.Contains("attach script", Reject(".x { behavior: url(x.htc); }").Message);
+        Assert.Contains(":has()", Reject("div:has(> img) { color: red; }").Message, StringComparison.CurrentCulture);
+        Assert.Contains("@font-face", Reject("@font-face { font-family: X; }").Message, StringComparison.CurrentCulture);
+        Assert.Contains("run script", Reject(".x { width: expression(alert(1)); }").Message, StringComparison.CurrentCulture);
+        Assert.Contains("attach script", Reject(".x { -moz-binding: url(x.xml#y); }").Message, StringComparison.CurrentCulture);
+        Assert.Contains("attach script", Reject(".x { behavior: url(x.htc); }").Message, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -881,9 +881,9 @@ public class CssValidatorTests
         // feature is "your theme is broken, good luck".
         var p = Reject(":root {\n  --mdm-text #111;\n}\n");
         var text = p.ToString();
-        Assert.Contains("line 2", text);
-        Assert.Contains("column 3", text);
-        Assert.Contains("no `:`", text);
+        Assert.Contains("line 2", text, StringComparison.CurrentCulture);
+        Assert.Contains("column 3", text, StringComparison.CurrentCulture);
+        Assert.Contains("no `:`", text, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -893,7 +893,7 @@ public class CssValidatorTests
         // it reveals the next. Reporting the last would be actively misleading.
         var p = Reject(":root {\n  --mdm-text #111;\n  --mdm-bg: url(http://a/b.png);\n");
         Assert.Equal(2, p.Line);
-        Assert.Contains("no `:`", p.Message);
+        Assert.Contains("no `:`", p.Message, StringComparison.CurrentCulture);
     }
 
     [Theory]

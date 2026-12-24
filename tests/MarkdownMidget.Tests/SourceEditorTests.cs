@@ -414,9 +414,9 @@ public class SourceEditorTests
         }, "abc def", laidOut: false);
 
         Assert.True(handled);
-        Assert.StartsWith("abc " + PngPrefix, after);
-        Assert.EndsWith(")", after);
-        Assert.DoesNotContain("def", after);                 // the selection was replaced
+        Assert.StartsWith("abc " + PngPrefix, after, StringComparison.CurrentCulture);
+        Assert.EndsWith(")", after, StringComparison.CurrentCulture);
+        Assert.DoesNotContain("def", after, StringComparison.CurrentCulture);                 // the selection was replaced
         // The payload is a real PNG, not the bitmap's bytes: check the signature.
         var payload = Convert.FromBase64String(after[("abc " + PngPrefix).Length..^1]);
         Assert.Equal(new byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G' }, payload[..4]);
@@ -500,8 +500,8 @@ public class SourceEditorTests
             return ed.Text;
         }, "abc", laidOut: true);
 
-        Assert.StartsWith("abc" + PngPrefix, after);
-        Assert.EndsWith(")", after);
+        Assert.StartsWith("abc" + PngPrefix, after, StringComparison.CurrentCulture);
+        Assert.EndsWith(")", after, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -559,8 +559,8 @@ public class SourceEditorTests
     /// <paramref name="before"/> and then one image fragment, nothing after it.</summary>
     private static byte[] PastedBytes(string text, string before)
     {
-        Assert.StartsWith(before + PngPrefix, text);
-        Assert.EndsWith(")", text);
+        Assert.StartsWith(before + PngPrefix, text, StringComparison.CurrentCulture);
+        Assert.EndsWith(")", text, StringComparison.CurrentCulture);
         return Convert.FromBase64String(text[(before + PngPrefix).Length..^1]);
     }
 
@@ -1147,6 +1147,8 @@ public class SourceEditorTests
         Assert.Equal(0x80 / 255.0, alpha, 3);
     }
 
+    private static readonly string[] AlphaFormats = { "Bgra32", "Pbgra32", "Prgba128Float", "Prgba64", "Rgba128Float", "Rgba64" };
+
     [Fact]
     public void TheSixAlphaFormatsAreEveryWpfFormatThatKeepsAlpha()
     {
@@ -1173,7 +1175,7 @@ public class SourceEditorTests
             return found;
         }, "", laidOut: false);
 
-        Assert.Equal(new[] { "Bgra32", "Pbgra32", "Prgba128Float", "Prgba64", "Rgba128Float", "Rgba64" }, keepsAlpha);
+        Assert.Equal(AlphaFormats, keepsAlpha);
     }
 
     [Theory]
@@ -1503,7 +1505,8 @@ public class SourceEditorTests
         Assert.Null(ImagePaste.UsablePng(new MemoryStream(jpeg)));
         Assert.Null(ImagePaste.UsablePng(signature[..7]));                        // one byte short
         Assert.Null(ImagePaste.UsablePng(Convert.ToBase64String(signature)));     // text, not the bytes
-        Assert.Null(ImagePaste.UsablePng(new BufferedStream(new MemoryStream(signature)))); // only a MemoryStream is read
+        using var buffered = new BufferedStream(new MemoryStream(signature));
+        Assert.Null(ImagePaste.UsablePng(buffered)); // only a MemoryStream is read
     }
 
     // ===== 3. Replace All (#5 F4): the planned edits land as one undo unit =====

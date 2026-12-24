@@ -9,36 +9,41 @@ charset = utf-8
 indent_style = space
 indent_size = 4
 
-# Targeted analyzer rules, at warning. Directory.Build.props turns the analyzers on.
+# Targeted analyzer rules. Directory.Build.props turns the analyzers on. A rule at error
+# fails the build; the two at warning say why.
 
 # Correctness and reliability
+# CA2000 stays at warning: each site left keeps its object alive on purpose (handed on, or
+# an event a thread may still set after a timed-out wait).
 dotnet_diagnostic.CA2000.severity = warning
-dotnet_diagnostic.CA2016.severity = warning
-dotnet_diagnostic.CA1416.severity = warning
-dotnet_diagnostic.CA1307.severity = warning
-dotnet_diagnostic.CA1309.severity = warning
-dotnet_diagnostic.CA1310.severity = warning
+dotnet_diagnostic.CA2016.severity = error
+dotnet_diagnostic.CA1416.severity = error
+dotnet_diagnostic.CA1307.severity = error
+dotnet_diagnostic.CA1309.severity = error
+dotnet_diagnostic.CA1310.severity = error
 
 # Allocation and collection hygiene
-dotnet_diagnostic.CA1826.severity = warning
-dotnet_diagnostic.CA1829.severity = warning
-dotnet_diagnostic.CA1860.severity = warning
-dotnet_diagnostic.CA1861.severity = warning
+dotnet_diagnostic.CA1826.severity = error
+dotnet_diagnostic.CA1829.severity = error
+dotnet_diagnostic.CA1860.severity = error
+dotnet_diagnostic.CA1861.severity = error
 
 # Dead code and style
+# IDE0005 stays at warning: a command-line build reports it only with GenerateDocumentationFile,
+# which would add a CS1591 warning for every undocumented public member.
 dotnet_diagnostic.IDE0005.severity = warning
-dotnet_diagnostic.IDE0044.severity = warning
-dotnet_diagnostic.IDE0051.severity = warning
-dotnet_diagnostic.IDE0052.severity = warning
-dotnet_diagnostic.IDE0059.severity = warning
-dotnet_diagnostic.IDE0060.severity = warning
+dotnet_diagnostic.IDE0044.severity = error
+dotnet_diagnostic.IDE0051.severity = error
+dotnet_diagnostic.IDE0052.severity = error
+dotnet_diagnostic.IDE0059.severity = error
+dotnet_diagnostic.IDE0060.severity = error
 
 # Nullability
-dotnet_diagnostic.CS8600.severity = warning
-dotnet_diagnostic.CS8601.severity = warning
-dotnet_diagnostic.CS8602.severity = warning
-dotnet_diagnostic.CS8603.severity = warning
-dotnet_diagnostic.CS8604.severity = warning
+dotnet_diagnostic.CS8600.severity = error
+dotnet_diagnostic.CS8601.severity = error
+dotnet_diagnostic.CS8602.severity = error
+dotnet_diagnostic.CS8603.severity = error
+dotnet_diagnostic.CS8604.severity = error
 
 [tests/**.cs]
 # xUnit test names use underscores.

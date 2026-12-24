@@ -122,7 +122,7 @@ public class EmbeddedReaderDocsTests
             .Where(s => s.StartsWith("## [", StringComparison.Ordinal))
             .ToList();
         var owners = sections
-            .Where(s => s.Contains($"(#{issue})"))
+            .Where(s => s.Contains($"(#{issue})", StringComparison.Ordinal))
             .Select(s => Regex.Match(s, @"^## \[(.+?)\]").Groups[1].Value)
             .ToList();
         var owner = Assert.Single(owners);
@@ -221,7 +221,7 @@ public class EmbeddedReaderDocsTests
         var dialog = RepoSources.Read("src", "MarkdownMidget", "ExternalChangeDialog.xaml");
         var button = Regex.Match(dialog, "x:Name=\"SaveAsBtn\" Content=\"([^\"]*)\"");
         Assert.True(button.Success, "no SaveAsBtn in ExternalChangeDialog.xaml");
-        var versionAs = button.Groups[1].Value.Replace("_", "").TrimEnd('…');
+        var versionAs = button.Groups[1].Value.Replace("_", "", StringComparison.Ordinal).TrimEnd('…');
 
         Assert.Contains($"put back throughout on every Save, Save As, {versionAs}, encrypt, password change, convert and timestamped `.bak`.",
             changelog, StringComparison.Ordinal);

@@ -174,16 +174,16 @@ public class PickerCrashCluesTests
         Assert.Equal("Windows recorded the crash in NCContextMenu.dll. That file is the best lead: it comes with Nextcloud.",
                      Say("NCContextMenu.dll_unloaded", "NCContextMenu.dll", Missing));                        // bare, and no path known
         Assert.StartsWith("Windows recorded the crash in coreclr.dll, a Microsoft file. That doesn't name the add-on:",
-                          Say("coreclr.dll", @"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\10.0.9\coreclr.dll", "Microsoft Corporation"));
-        Assert.StartsWith("Windows recorded the crash in thumbcache.dll, part of Windows.", Say("thumbcache.dll_unloaded", "thumbcache.dll", "Microsoft Corporation"));
+                          Say("coreclr.dll", @"C:\Program Files\dotnet\shared\Microsoft.NETCore.App\10.0.9\coreclr.dll", "Microsoft Corporation"), StringComparison.CurrentCulture);
+        Assert.StartsWith("Windows recorded the crash in thumbcache.dll, part of Windows.", Say("thumbcache.dll_unloaded", "thumbcache.dll", "Microsoft Corporation"), StringComparison.CurrentCulture);
         Assert.Equal("Windows recorded the crash in coreclr.dll, but Markdown Midget can't tell whose file that is. " +
                      "If it isn't part of Windows, it may be the add-on.", Say("coreclr.dll", "coreclr.dll", Missing));
         Assert.StartsWith("Windows recorded the crash in MarkdownMidget.exe, Markdown Midget itself.",
-                          Say("MarkdownMidget.exe", @"C:\x\MarkdownMidget.exe", "Funcular Labs"));
-        Assert.StartsWith("Windows recorded the crash in a file it couldn't name (exception 80131623).", Say("unknown", "unknown", null));
-        Assert.Contains("doesn't name the add-on", Say("unknown", "unknown", null));
+                          Say("MarkdownMidget.exe", @"C:\x\MarkdownMidget.exe", "Funcular Labs"), StringComparison.CurrentCulture);
+        Assert.StartsWith("Windows recorded the crash in a file it couldn't name (exception 80131623).", Say("unknown", "unknown", null), StringComparison.CurrentCulture);
+        Assert.Contains("doesn't name the add-on", Say("unknown", "unknown", null), StringComparison.CurrentCulture);
         Assert.StartsWith("Windows has no record of this crash",
-                          PickerCrashClues.FaultSentence(new PickerCrashFindings(1, null, FaultKind.None, [])));
+                          PickerCrashClues.FaultSentence(new PickerCrashFindings(1, null, FaultKind.None, [])), StringComparison.CurrentCulture);
     }
 
     // ===== 2. Shell extensions installed here =====
@@ -292,6 +292,18 @@ public class PickerCrashCluesTests
 
     private static IReadOnlyList<ShellExtensionDll> Found() => Scan(AMachine(), Files).Found;
 
+    private static readonly string[] EveryHandlerDll = { "7-zip.dll", "DropboxExt64.52.dll", "FoxitThumbnailHndlr_x64.dll", "MarkdownPreview.dll",
+        "PaintDotNet.ShellExtension.x64.dll", "pdf.dll", "shell32.dll", "thumbs.dll", "TortoiseStub.dll" };
+    private static readonly string[] FoxitKinds = { "thumbnail" };
+    private static readonly string[] PaintDotNetKinds = { "thumbnail" };
+    private static readonly string[] DropboxKinds = { "icon overlay" };
+    private static readonly string[] SevenZipKinds = { "right-click menu" };
+    private static readonly string[] TortoiseKinds = { "right-click menu" };
+    private static readonly string[] PdfKinds = { "preview", "properties" };
+    private static readonly string[] MarkdownPreviewKinds = { "preview" };
+    private static readonly string[] ThumbsKinds = { "other" };
+    private static readonly string[] NoCulpritDlls = { "7-zip.dll", "pdf.dll", "thumbs.dll", "shell32.dll", "MarkdownPreview.dll" };
+
     [Fact]
     public void FindsEveryKindOfHandlerOncePerDllWithWhatItDoes()
     {
@@ -299,24 +311,23 @@ public class PickerCrashCluesTests
         var found = scan.Found;
         var byName = found.ToDictionary(e => Path.GetFileName(e.Path), StringComparer.OrdinalIgnoreCase);
 
-        Assert.Equal(new[] { "7-zip.dll", "DropboxExt64.52.dll", "FoxitThumbnailHndlr_x64.dll", "MarkdownPreview.dll",
-                             "PaintDotNet.ShellExtension.x64.dll", "pdf.dll", "shell32.dll", "thumbs.dll", "TortoiseStub.dll" },
+        Assert.Equal(EveryHandlerDll,
                      byName.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase));
         Assert.Equal(9, found.Count);
         Assert.False(scan.CutShort);
-        Assert.Equal(new[] { "thumbnail" }, byName["FoxitThumbnailHndlr_x64.dll"].Kinds);      // HKCR\.pdf
-        Assert.Equal(new[] { "thumbnail" }, byName["PaintDotNet.ShellExtension.x64.dll"].Kinds); // HKCR\SystemFileAssociations\.pdn
+        Assert.Equal(FoxitKinds, byName["FoxitThumbnailHndlr_x64.dll"].Kinds);      // HKCR\.pdf
+        Assert.Equal(PaintDotNetKinds, byName["PaintDotNet.ShellExtension.x64.dll"].Kinds); // HKCR\SystemFileAssociations\.pdn
         Assert.Equal(DropboxDll, byName["DropboxExt64.52.dll"].Path);                        // quotes gone, two CLSIDs, one DLL
-        Assert.Equal(new[] { "icon overlay" }, byName["DropboxExt64.52.dll"].Kinds);
-        Assert.Equal(new[] { "right-click menu" }, byName["7-zip.dll"].Kinds);               // the Approved entry adds nothing
-        Assert.Equal(new[] { "right-click menu" }, byName["TortoiseStub.dll"].Kinds);
-        Assert.Equal(new[] { "preview", "properties" }, byName["pdf.dll"].Kinds);            // HKCR\pdffile is not a file type
-        Assert.Equal(new[] { "preview" }, byName["MarkdownPreview.dll"].Kinds);              // from HKCU
-        Assert.Equal(new[] { "other" }, byName["thumbs.dll"].Kinds);
+        Assert.Equal(DropboxKinds, byName["DropboxExt64.52.dll"].Kinds);
+        Assert.Equal(SevenZipKinds, byName["7-zip.dll"].Kinds);               // the Approved entry adds nothing
+        Assert.Equal(TortoiseKinds, byName["TortoiseStub.dll"].Kinds);
+        Assert.Equal(PdfKinds, byName["pdf.dll"].Kinds);            // HKCR\pdffile is not a file type
+        Assert.Equal(MarkdownPreviewKinds, byName["MarkdownPreview.dll"].Kinds);              // from HKCU
+        Assert.Equal(ThumbsKinds, byName["thumbs.dll"].Kinds);
         Assert.Equal(@"C:\Windows\System32\shell32.dll", byName["shell32.dll"].Path);
         Assert.Equal("Dropbox", byName["DropboxExt64.52.dll"].Culprit);
         Assert.Equal("TortoiseSVN", byName["TortoiseStub.dll"].Culprit);
-        Assert.All(new[] { "7-zip.dll", "pdf.dll", "thumbs.dll", "shell32.dll", "MarkdownPreview.dll" },
+        Assert.All(NoCulpritDlls,
                    name => Assert.Null(byName[name].Culprit));                              // file name only: Adobe Inc. is not Acrobat
     }
 
@@ -330,6 +341,8 @@ public class PickerCrashCluesTests
     private static string[] Names(ShellScan scan) =>
         scan.Found.Select(e => Path.GetFileName(e.Path)).Order(StringComparer.OrdinalIgnoreCase).ToArray();
 
+    private static readonly string[] FoundBeforeTheScanRanOut = { "7-zip.dll", "FoxitThumbnailHndlr_x64.dll", "PaintDotNet.ShellExtension.x64.dll", "TortoiseStub.dll" };
+
     [Fact]
     public void AScanOutOfTimeKeepsWhatItFoundContextMenusFirstAndStillLooksAtThumbnails()
     {
@@ -337,23 +350,25 @@ public class PickerCrashCluesTests
         // before Dropbox's overlays. The thumbnail step has a deadline of its own and finishes.
         var scan = Scan(AMachine(), Files, 3, null);
         Assert.True(scan.CutShort);
-        Assert.Equal(new[] { "7-zip.dll", "FoxitThumbnailHndlr_x64.dll", "PaintDotNet.ShellExtension.x64.dll", "TortoiseStub.dll" }, Names(scan));
+        Assert.Equal(FoundBeforeTheScanRanOut, Names(scan));
 
         var findings = new PickerCrashFindings(1, null, FaultKind.None, scan.Found, scan.CutShort);
-        Assert.EndsWith("The search ran out of time before it finished, so there may be more.", PickerCrashClues.SuspectLines(findings));
-        Assert.EndsWith("The search ran out of time before it finished, so there may be more.", PickerCrashClues.OthersLine(findings));
-        Assert.Contains("The search ran out of time before it finished", PickerCrashClues.Details(findings, "v", "os"));
+        Assert.EndsWith("The search ran out of time before it finished, so there may be more.", PickerCrashClues.SuspectLines(findings), StringComparison.CurrentCulture);
+        Assert.EndsWith("The search ran out of time before it finished, so there may be more.", PickerCrashClues.OthersLine(findings), StringComparison.CurrentCulture);
+        Assert.Contains("The search ran out of time before it finished", PickerCrashClues.Details(findings, "v", "os"), StringComparison.CurrentCulture);
         Assert.Equal("None of the add-ons on our list were found. The search ran out of time before it finished, so there may be more.",
                      PickerCrashClues.SuspectLines(new PickerCrashFindings(1, null, FaultKind.None, [], true)));
-        Assert.DoesNotContain("out of time", PickerCrashClues.SuspectLines(new PickerCrashFindings(1, null, FaultKind.None, scan.Found)));
+        Assert.DoesNotContain("out of time", PickerCrashClues.SuspectLines(new PickerCrashFindings(1, null, FaultKind.None, scan.Found)), StringComparison.CurrentCulture);
     }
+
+    private static readonly string[] FoundBeforeTheThumbnailDeadline = { "7-zip.dll", "DropboxExt64.52.dll", "MarkdownPreview.dll", "pdf.dll", "shell32.dll", "thumbs.dll", "TortoiseStub.dll" };
 
     [Fact]
     public void TheThumbnailStepStopsOnItsOwnDeadlineAndKeepsTheRest()
     {
         var scan = Scan(AMachine(), Files, null, 0);
         Assert.True(scan.CutShort);
-        Assert.Equal(new[] { "7-zip.dll", "DropboxExt64.52.dll", "MarkdownPreview.dll", "pdf.dll", "shell32.dll", "thumbs.dll", "TortoiseStub.dll" },
+        Assert.Equal(FoundBeforeTheThumbnailDeadline,
                      Names(scan));
     }
 
@@ -381,20 +396,23 @@ public class PickerCrashCluesTests
         Assert.All(PickerCrashClues.Culprits, c =>
         {
             Assert.False(string.IsNullOrWhiteSpace(c.Product));
-            Assert.StartsWith("http", c.Source);
+            Assert.StartsWith("http", c.Source, StringComparison.CurrentCulture);
             Assert.NotEmpty(c.SourceDlls);
             foreach (var dll in c.SourceDlls) Assert.Equal(c.Product, PickerCrashClues.MatchCulprit(dll));
             if (c.Prefix is { } prefix) Assert.All(c.SourceDlls, dll => Assert.StartsWith(prefix, dll, StringComparison.OrdinalIgnoreCase));
         });
 
+    private static readonly string[] SuspectDlls = { "DropboxExt64.52.dll", "TortoiseStub.dll" };
+    private static readonly string[] OtherDlls = { "7-zip.dll", "FoxitThumbnailHndlr_x64.dll", "MarkdownPreview.dll", "PaintDotNet.ShellExtension.x64.dll",
+        "pdf.dll", "thumbs.dll" };
+
     [Fact]
     public void TheOthersAreTheUnmatchedOnesNotFromMicrosoft()
     {
         var findings = new PickerCrashFindings(unchecked((int)0xC0000005), null, FaultKind.None, Found());
-        Assert.Equal(new[] { "DropboxExt64.52.dll", "TortoiseStub.dll" }.Order(),
+        Assert.Equal(SuspectDlls.Order(),
                      findings.Suspects.Select(e => Path.GetFileName(e.Path)).Order());
-        Assert.Equal(new[] { "7-zip.dll", "FoxitThumbnailHndlr_x64.dll", "MarkdownPreview.dll", "PaintDotNet.ShellExtension.x64.dll",
-                             "pdf.dll", "thumbs.dll" },                                     // no vendor counts as not Microsoft
+        Assert.Equal(OtherDlls,   // no vendor counts as not Microsoft
                      findings.Others.Select(e => Path.GetFileName(e.Path)).Order(StringComparer.OrdinalIgnoreCase));
     }
 
@@ -440,17 +458,17 @@ public class PickerCrashCluesTests
                      @"C:\Program Files\paint.net\PaintDotNet.ShellExtension.x64.dll (thumbnail; dotPDN LLC)",
                      "reported to crash Explorer or programs that load them (2)", "not from Microsoft (6)",
                  })
-            Assert.Contains(expected, text);
-        Assert.DoesNotContain("shell32.dll", text);   // Windows' own are counted out, not listed
+            Assert.Contains(expected, text, StringComparison.CurrentCulture);
+        Assert.DoesNotContain("shell32.dll", text, StringComparison.CurrentCulture);   // Windows' own are counted out, not listed
     }
 
     [Fact]
     public void TheDetailsSayWhenWindowsRecordedNothingAndNothingIsInstalled()
     {
         var text = PickerCrashClues.Details(new PickerCrashFindings(1, null, FaultKind.None, []), "v", "os");
-        Assert.Contains("0x00000001", text);
-        Assert.Contains("no record", text);
-        Assert.Contains("reported to crash Explorer or programs that load them (0)", text);
+        Assert.Contains("0x00000001", text, StringComparison.CurrentCulture);
+        Assert.Contains("no record", text, StringComparison.CurrentCulture);
+        Assert.Contains("reported to crash Explorer or programs that load them (0)", text, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -509,10 +527,10 @@ public class PickerCrashCluesTests
     public void TheGuideShipsSelfContainedAndFollowsDarkMode()
     {
         var html = Guide();
-        Assert.StartsWith("<!DOCTYPE html>", html);
+        Assert.StartsWith("<!DOCTYPE html>", html, StringComparison.CurrentCulture);
         foreach (var external in new[] { "<script", "<img", "<link", "<iframe", "url(", "@import", "src=" })
             Assert.DoesNotContain(external, html, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("prefers-color-scheme: dark", html);
+        Assert.Contains("prefers-color-scheme: dark", html, StringComparison.CurrentCulture);
     }
 
     [Fact]
@@ -604,8 +622,8 @@ public class PickerCrashCluesTests
         var second = PickerCrashClues.SaveLog(dir, "second", Crashed).Path;
         Assert.Equal(Path.Combine(dir, "file-dialog-crash-2026-09-25-093700.txt"), first);
         Assert.Equal(Path.Combine(dir, "file-dialog-crash-2026-09-25-093700-02.txt"), second);
-        Assert.EndsWith("first", File.ReadAllText(first!));
-        Assert.EndsWith("second", File.ReadAllText(second!));
+        Assert.EndsWith("first", File.ReadAllText(first!), StringComparison.CurrentCulture);
+        Assert.EndsWith("second", File.ReadAllText(second!), StringComparison.CurrentCulture);
     });
 
     [Fact]
@@ -659,8 +677,8 @@ public class PickerCrashCluesTests
         {
             var (path, note) = PickerCrashClues.SaveLog(logs, "details", Crashed);
             Assert.Null(path);
-            Assert.StartsWith("The log couldn't be saved (", note);
-            Assert.EndsWith("). Copy details copies what it would have held.", note);
+            Assert.StartsWith("The log couldn't be saved (", note, StringComparison.CurrentCulture);
+            Assert.EndsWith("). Copy details copies what it would have held.", note, StringComparison.CurrentCulture);
         }
         Assert.Equal(new[] { blocked }, Directory.GetFileSystemEntries(dir));   // nothing half-written left behind
     });

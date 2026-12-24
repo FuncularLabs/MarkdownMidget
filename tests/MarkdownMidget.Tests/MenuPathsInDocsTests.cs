@@ -367,6 +367,8 @@ public class MenuPathsInDocsTests
             string.Join(Environment.NewLine, violations));
     }
 
+    private static readonly string[] SevenMenus = { "File", "Edit", "Format", "Style", "Insert", "View", "Help" };
+
     [Fact]
     public void TheMenuBarIsTheSevenMenusTheAppShows()
     {
@@ -374,7 +376,7 @@ public class MenuPathsInDocsTests
         // menu missing from the model would make every path under it unchecked
         // rather than failed — silence, which is what this test refuses.
         Assert.Equal(
-            new[] { "File", "Edit", "Format", "Style", "Insert", "View", "Help" },
+            SevenMenus,
             TheAppsMenus().Children.Select(c => c.Name).ToArray());
     }
 
@@ -394,10 +396,10 @@ public class MenuPathsInDocsTests
 
         var violation = Assert.Single(Violations("HELP.md", lines, [0, 1], TheAppsMenus()));
 
-        Assert.Contains("HELP.md(2)", violation);
-        Assert.Contains($"View {Chevron} Read Only", violation);
-        Assert.Contains("the View menu has no \"Read Only\"", violation);
-        Assert.Contains("Edit Markdown Source", violation);   // and here is what it does have
+        Assert.Contains("HELP.md(2)", violation, StringComparison.CurrentCulture);
+        Assert.Contains($"View {Chevron} Read Only", violation, StringComparison.CurrentCulture);
+        Assert.Contains("the View menu has no \"Read Only\"", violation, StringComparison.CurrentCulture);
+        Assert.Contains("Edit Markdown Source", violation, StringComparison.CurrentCulture);   // and here is what it does have
         // The same words under the menu that really has them are not a finding.
         Assert.Empty(Violations("HELP.md", ["**Edit ▸ Read Only** locks the document."], [0], TheAppsMenus()));
     }
@@ -420,8 +422,8 @@ public class MenuPathsInDocsTests
 
         var bad = new[] { "- run **File ▸ Windows", "  Integration ▸ Register as .txt editor…** once." };
         var violation = Assert.Single(Violations("HELP.md", bad, [0, 1], TheAppsMenus()));
-        Assert.Contains("Register as .txt editor", violation);
-        Assert.Contains("HELP.md(1)", violation);   // the chain's first line, not the name's
+        Assert.Contains("Register as .txt editor", violation, StringComparison.CurrentCulture);
+        Assert.Contains("HELP.md(1)", violation, StringComparison.CurrentCulture);   // the chain's first line, not the name's
     }
 
     [Fact]
@@ -437,8 +439,8 @@ public class MenuPathsInDocsTests
         var violation = Assert.Single(Violations(
             "HELP.md", ["**View ▸ Themes Folder** is not an item."], [0], TheAppsMenus()));
 
-        Assert.Contains($"View {Chevron} Themes Folder", violation);
-        Assert.Contains("the View menu has no \"Themes Folder\"", violation);
+        Assert.Contains($"View {Chevron} Themes Folder", violation, StringComparison.CurrentCulture);
+        Assert.Contains("the View menu has no \"Themes Folder\"", violation, StringComparison.CurrentCulture);
 
         // And the real one, one level down, is still not a finding.
         Assert.Empty(Violations("HELP.md",
@@ -477,8 +479,10 @@ public class MenuPathsInDocsTests
             ["**View ▸ Theme ▸ Dracula** and **View ▸ Theme ▸ Same Theme for Both Views**."],
             [0], TheAppsMenus()));
         Assert.Contains($"View {Chevron} Thyme",
-            Assert.Single(Violations("HELP.md", ["**View ▸ Thyme ▸ Dracula**"], [0], TheAppsMenus())));
+            Assert.Single(Violations("HELP.md", ["**View ▸ Thyme ▸ Dracula**"], [0], TheAppsMenus())), StringComparison.CurrentCulture);
     }
+
+    private static readonly int[] ScannedSections = { 0, 1, 2, 3, 4 };
 
     [Fact]
     public void OnlyTheUnreleasedAndNewestDatedChangelogSectionsAreScanned()
@@ -494,7 +498,7 @@ public class MenuPathsInDocsTests
             "- **View ▸ Settings…** moved to Edit.",     // 6  older: exempt, though wrong today
         ];
         var scope = CurrentChangelogLines(lines);
-        Assert.Equal(new[] { 0, 1, 2, 3, 4 }, scope);
+        Assert.Equal(ScannedSections, scope);
         Assert.Empty(Violations("CHANGELOG.md", lines, scope, TheAppsMenus()));
 
         // The same line inside the newest section is a finding, so the exemption is
@@ -502,6 +506,6 @@ public class MenuPathsInDocsTests
         var scanned = CurrentChangelogLines(lines[..5]);
         Assert.Contains($"View {Chevron} Settings",
             Assert.Single(Violations("CHANGELOG.md", [.. lines[..5], "- **View ▸ Settings…** moved to Edit."],
-                                     [.. scanned, 5], TheAppsMenus())));
+                                     [.. scanned, 5], TheAppsMenus())), StringComparison.CurrentCulture);
     }
 }

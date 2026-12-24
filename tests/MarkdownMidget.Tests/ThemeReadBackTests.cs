@@ -68,7 +68,7 @@ public class ThemeReadBackTests
         // A cast would turn 256 into 0 and 1000 into 232 — a plausible-looking colour
         // nobody chose, from an answer that was already wrong.
         var json = """{"background":{"r":VALUE,"g":0,"b":0},"foreground":{"r":1,"g":2,"b":3}}"""
-            .Replace("VALUE", value.ToString());
+            .Replace("VALUE", value.ToString(), StringComparison.Ordinal);
         Assert.Null(ThemeReadBack.Parse(json));
     }
 
@@ -80,7 +80,7 @@ public class ThemeReadBackTests
         // TryGetInt32 declines these, which is the intent: the page's contract is
         // bytes off a canvas, and a float means something upstream changed.
         var json = """{"background":{"r":VALUE,"g":0,"b":0},"foreground":{"r":1,"g":2,"b":3}}"""
-            .Replace("VALUE", value.ToString());
+            .Replace("VALUE", value.ToString(), StringComparison.Ordinal);
         Assert.Null(ThemeReadBack.Parse(json));
     }
 

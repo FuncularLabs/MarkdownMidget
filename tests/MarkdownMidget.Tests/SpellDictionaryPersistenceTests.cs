@@ -26,6 +26,8 @@ public class SpellDictionaryPersistenceTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch { }
     }
 
+    private static readonly string[] ThreeImportedWords = { "funcular", "pelorus", "sentinel" };
+
     [Fact]
     public void AStaleWindowsSingleAddDoesNotEraseASiblingsImport()
     {
@@ -36,7 +38,7 @@ public class SpellDictionaryPersistenceTests : IDisposable
         // disk; under merge-on-write, the file ends with all of it.
         var windowB = new SpellService(DictPath);              // opened first, empty view
         var windowA = new SpellService(DictPath);
-        var (added, _, persisted) = windowA.ImportWords(new[] { "funcular", "pelorus", "sentinel" });
+        var (added, _, persisted) = windowA.ImportWords(ThreeImportedWords);
         Assert.Equal(3, added);
         Assert.True(persisted);
 
@@ -49,6 +51,8 @@ public class SpellDictionaryPersistenceTests : IDisposable
         Assert.Contains("midget", onDisk);
     }
 
+    private static readonly string[] SolarizedOnly = { "solarized" };
+
     [Fact]
     public void TheWriterAlsoLearnsWhatItsSiblingsWrote()
     {
@@ -57,42 +61,50 @@ public class SpellDictionaryPersistenceTests : IDisposable
         // for the rest of its session.
         var windowB = new SpellService(DictPath);
         var windowA = new SpellService(DictPath);
-        windowA.ImportWords(new[] { "solarized" });
+        windowA.ImportWords(SolarizedOnly);
 
         windowB.AddToDictionary("unrelated");
         Assert.True(windowB.IsKnown("solarized"));
     }
 
+    private static readonly string[] AlphaBetaAlpha = { "alpha", "beta", "alpha" };
+    private static readonly string[] AlphaGamma = { "alpha", "gamma" };
+
     [Fact]
     public void ImportReportsCountsAndPersistence()
     {
         var svc = new SpellService(DictPath);
-        var first = svc.ImportWords(new[] { "alpha", "beta", "alpha" });
+        var first = svc.ImportWords(AlphaBetaAlpha);
         Assert.Equal((2, 1, true), first);
 
-        var again = new SpellService(DictPath).ImportWords(new[] { "alpha", "gamma" });
+        var again = new SpellService(DictPath).ImportWords(AlphaGamma);
         Assert.Equal((1, 1, true), again);
         Assert.Equal(3, File.ReadAllLines(DictPath).Count(l => !string.IsNullOrWhiteSpace(l)));
     }
+
+    private static readonly string[] WordOnly = { "word" };
+    private static readonly string[] WordAgain = { "word" };
 
     [Fact]
     public void AnImportOfNothingNewDoesNotTouchTheFile()
     {
         var svc = new SpellService(DictPath);
-        svc.ImportWords(new[] { "word" });
+        svc.ImportWords(WordOnly);
         var before = File.GetLastWriteTimeUtc(DictPath);
 
-        var (added, known, persisted) = new SpellService(DictPath).ImportWords(new[] { "word" });
+        var (added, known, persisted) = new SpellService(DictPath).ImportWords(WordAgain);
         Assert.Equal((0, 1, true), (added, known, persisted));
         Assert.Equal(before, File.GetLastWriteTimeUtc(DictPath));
     }
+
+    private static readonly string[] OneTwo = { "one", "two" };
 
     [Fact]
     public void NoTempFileSurvivesAWrite()
     {
         // The atomic-rename pattern must clean its scaffolding; a litter of .tmp
         // files beside the dictionary is how the settings pattern's mistakes look.
-        new SpellService(DictPath).ImportWords(new[] { "one", "two" });
+        new SpellService(DictPath).ImportWords(OneTwo);
         Assert.Empty(Directory.GetFiles(_dir, "*.tmp"));
     }
 }

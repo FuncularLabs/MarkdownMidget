@@ -75,6 +75,8 @@ public sealed class QuickAccessTests : IDisposable
         Assert.Empty(QuickAccess.PinnedFolders(Usual(6, pinned: pinned)));
     }
 
+    private static readonly string[] TenFolderStreams = { "1ae", "415", "89e", "aa4", "c5d" };
+
     /// <summary>
     /// Quick access as Windows 11 writes it, modelled on the structure of a real file but with made-up paths.
     /// DestList version 6 with twelve entries, all pinned, the header saying twelve, and each entry's store
@@ -113,7 +115,7 @@ public sealed class QuickAccessTests : IDisposable
         streams.Insert(5, ("DestList", list));
         streams.Insert(6, ("DestListPropertyStore", new byte[4]));
         Assert.All(streams, s => Assert.InRange(s.Item2.Length, 1, 4095));   // all in the mini stream, as in the real file
-        Assert.All(new[] { "1ae", "415", "89e", "aa4", "c5d" }, name => Assert.Contains(streams, s => s.Item1 == name));
+        Assert.All(TenFolderStreams, name => Assert.Contains(streams, s => s.Item1 == name));
         Assert.Equal(12, BinaryPrimitives.ReadInt32LittleEndian(list.AsSpan(8)));   // the header's pinned count
 
         Assert.Equal(
@@ -439,7 +441,7 @@ internal static class JumpListWriter
         for (var i = 0; i < streams.Count; i++) if (big[i] > 0) starts[i] = Chain(big[i]);
 
         var file = new byte[size * (1 + fatSectors + rest)];
-        var w = new BinaryWriter(new MemoryStream(file));
+        using var w = new BinaryWriter(new MemoryStream(file));
         w.Write(0xE11AB1A1E011CFD0); w.Write(new byte[16]); w.Write((ushort)0x3E); w.Write((ushort)(sectorShift == 9 ? 3 : 4));
         w.Write((ushort)0xFFFE); w.Write((ushort)sectorShift); w.Write((ushort)6); w.Write(new byte[6]);
         w.Write(sectorShift == 9 ? 0 : dirSectors); w.Write(fatSectors); w.Write(dirStart); w.Write(0); w.Write(4096);
@@ -479,7 +481,7 @@ internal static class JumpListWriter
     public static byte[] DestList(int version, IReadOnlyList<(uint Entry, int Pin, string Path)> entries, Func<uint, int>? store = null,
         int longer = 0, int? pinned = null)
     {
-        var w = new BinaryWriter(new MemoryStream());
+        using var w = new BinaryWriter(new MemoryStream());
         void At(long start, int offset) => Assert.Equal(offset, w.BaseStream.Position - start);   // the table's offset, checked
         w.Write(version); w.Write(entries.Count); w.Write(pinned ?? entries.Count(e => e.Pin >= 0)); w.Write(0f);   // 0, 4, 8, 12
         w.Write(entries.Count == 0 ? 0 : entries.Max(e => e.Entry)); w.Write(0); w.Write(1); w.Write(0);   // 16, 20, 24, 28
@@ -513,7 +515,7 @@ internal static class JumpListWriter
     /// </summary>
     public static byte[] ExplorerLink(string? localBasePath, uint attributes, Guid root)
     {
-        var w = new BinaryWriter(new MemoryStream());
+        using var w = new BinaryWriter(new MemoryStream());
         var ansi = Encoding.Latin1;
         var time = new DateTime(2026, 9, 30, 8, 15, 0, DateTimeKind.Utc).ToFileTimeUtc();
         w.Write(0x4C); w.Write(new Guid("00021401-0000-0000-C000-000000000046").ToByteArray());   // HeaderSize, LinkCLSID
@@ -552,7 +554,7 @@ internal static class JumpListWriter
     public static byte[] Link(string? local = null, string? share = null, string suffix = "", bool folder = true, bool unicode = false, bool idList = true,
         bool infoFlag = true)
     {
-        var w = new BinaryWriter(new MemoryStream());
+        using var w = new BinaryWriter(new MemoryStream());
         var hasInfo = local is not null || share is not null;
         w.Write(0x4C); w.Write(new Guid("00021401-0000-0000-C000-000000000046").ToByteArray());
         w.Write((idList ? 1 : 0) | (hasInfo && infoFlag ? 2 : 0) | 0x80); w.Write(folder ? 0x10 : 0x20); w.Write(new byte[0x4C - 0x1C]);
