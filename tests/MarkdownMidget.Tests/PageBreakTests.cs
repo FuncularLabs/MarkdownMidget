@@ -49,8 +49,22 @@ public class PageBreakTests
     [InlineData("> ```\n> code\n> ```\n", 8)]                // a fence in a quote
     [InlineData("---\ntitle: x\n---\nbody\n", 5)]            // front matter
     [InlineData("<!--\na comment\n-->\n", 6)]                // a comment left open on the line
-    public void SourceInsert_IsRefusedInsideACodeFence(string text, int caret) =>
+    [InlineData("para\n\n    code\n    more\n\nafter\n", 8)] // indented code
+    [InlineData("| a |\n| - |\n| b |\n| c |\n", 1)]          // a table's header row
+    [InlineData("| a |\n| - |\n| b |\n| c |\n", 7)]          // its delimiter row
+    [InlineData("| a |\n| - |\n| b |\n| c |\n", 13)]         // a middle row
+    [InlineData("| a |\n| - |\n| b |\n| c |\n", 19)]         // the last row, still in the table
+    [InlineData("plain\n| - |\nrow\n", 1)]                  // a header with no pipe heads a table too
+    public void SourceInsert_IsRefusedInsideCode_OrATable(string text, int caret) =>
         Assert.Null(PageBreak.Insertion(text, caret));
+
+    [Theory]
+    [InlineData("| a |\n| - |\n| b |\n\nafter\n", 18, "| a |\n| - |\n| b |\n\n<!-- pagebreak -->\n\nafter\n")]
+    [InlineData("| a |\n| - |\n| b |\n\nafter\n", 20, "| a |\n| - |\n| b |\n\nafter\n\n<!-- pagebreak -->\n")]
+    [InlineData("    code\nafter\n", 10, "    code\nafter\n\n<!-- pagebreak -->\n")]
+    [InlineData("a | b\n\nnext\n", 1, "a | b\n\n<!-- pagebreak -->\n\nnext\n")]   // a pipe in text is no table
+    public void SourceInsert_AfterATableOrIndentedCode_StillInserts(string text, int caret, string expected) =>
+        Assert.Equal(expected, Apply(text, caret));
 
     [Fact]
     public void CanInsert_IsFalseInALockedWindow_InBothViews()

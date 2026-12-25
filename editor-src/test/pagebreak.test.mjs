@@ -162,14 +162,27 @@ describe('PageBreakInsert', () => {
     assert.equal(insert(), true);
     assert.equal(save(), 'a\n\n<!-- pagebreak -->\n');
   });
-  test('at the end of a paragraph: the marker after it, the caret in a new empty paragraph below', () => {
-    load('a\n\nnext\n');
-    caret(textAt('a') + 1);
+  // Each saves the marker line and its blank lines and nothing else (no empty paragraph's `<br />`), the caret at the start of what follows.
+  for (const [where, md, after, saved, next] of [
+    ['a paragraph', 'a\n\nnext\n', 'a', 'a\n\n<!-- pagebreak -->\n\nnext\n', 'next'],
+    ['a list item', '- one\n- two\n', 'one', '- one\n\n  <!-- pagebreak -->\n- two\n', 'two'],
+    ['a quote', '> q\n\nafter\n', 'q', '> q\n>\n> <!-- pagebreak -->\n\nafter\n', 'after'],
+  ]) {
+    test(`at the end of ${where} with text after it: saves only the marker, the caret at the start of the next block`, () => {
+      load(md);
+      caret(textAt(after) + after.length);
+      assert.equal(insert(), true);
+      assert.equal(save(), saved);
+      const $c = v().state.selection.$from;
+      assert.deepEqual([$c.parent.textContent, $c.parentOffset], [next, 0]);
+    });
+  }
+  test('at the end of a quote that ends the document: saves only the marker', () => {
+    load('> q\n');
+    caret(textAt('q') + 1);
     assert.equal(insert(), true);
-    assert.equal(serialize(), 'a\n\n<!-- pagebreak -->\n\n<br />\n\nnext\n');
-    const $c = v().state.selection.$from;
-    assert.deepEqual([$c.parent.type.name, $c.parent.content.size], ['paragraph', 0]);
-    assert.equal(isPageBreakParagraph($c.node($c.depth - 1).child($c.index($c.depth - 1) - 1)), true);
+    assert.equal(save(), '> q\n>\n> <!-- pagebreak -->\n');
+    assert.equal(v().state.selection.$from.parent.content.size, 0);
   });
   test('in the middle of a paragraph: split as Enter would, the marker between, the caret before the second half', () => {
     load('abcd\n');
@@ -185,16 +198,16 @@ describe('PageBreakInsert', () => {
     assert.equal(insert(), true);
     assert.equal(serialize(), 'a\n\n<!-- pagebreak -->\n\nbc\n');
   });
-  test('in an empty paragraph: that paragraph becomes the marker, with a new one below for the caret', () => {
+  test('in an empty paragraph: that paragraph becomes the marker, the caret at the start of the next block', () => {
     load('a\n\nb\n');
     const at = doc().child(0).nodeSize;
     v().dispatch(v().state.tr.insert(at, v().state.schema.nodes.paragraph.create()));
     caret(at + 1);
     assert.equal(insert(), true);
     assert.equal(markers().length, 1);
-    assert.equal(doc().childCount, 4);
-    assert.equal(serialize(), 'a\n\n<!-- pagebreak -->\n\n<br />\n\nb\n');
-    assert.equal(v().state.selection.$from.parent.content.size, 0);
+    assert.equal(doc().childCount, 3);
+    assert.equal(serialize(), 'a\n\n<!-- pagebreak -->\n\nb\n');
+    assert.equal(v().state.selection.$from.parent.textContent, 'b');
   });
   test('at the end of a heading: heading, marker, then a paragraph', () => {
     load('# Title\n');
@@ -371,7 +384,7 @@ describe('PageBreakRoundTrip', () => {
     load('one\n\ntwo\n');
     caret(textAt('one') + 3);
     insert();
-    v().dispatch(v().state.tr.insertText('new'));
-    assert.equal(save(), 'one\n\n<!-- pagebreak -->\n\nnew\n\ntwo\n');
+    v().dispatch(v().state.tr.insertText('new '));
+    assert.equal(save(), 'one\n\n<!-- pagebreak -->\n\nnew two\n');
   });
 });

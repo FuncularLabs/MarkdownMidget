@@ -381,8 +381,10 @@ Markdown viewers, GitHub among them, show nothing for it.
 - Inside a list item or a quote, the list or quote continues on the new page. **Inside a table cell a page
   break has no effect**, because a table can't be split mid-cell.
 - **Printing from the source view** prints the line as text, like the rest of the source.
-- The item is greyed out in a read-only window, and while the caret is inside a code block or, in the formatted
-  view, a table.
+- In the formatted view the line goes after the paragraph the caret is in (splitting it at the caret, as Enter
+  would), and the caret moves to the start of what follows, or to a new empty line at the end of the document.
+  In the source view the line goes after the caret's line.
+- The item is greyed out in a read-only window, and while the caret is inside a code block or a table.
 
 ## Document width & zoom
 

@@ -26,8 +26,8 @@ internal static class PageBreak
 
     /// <summary>
     /// The source view's edit: <see cref="Marker"/> on a line of its own after the caret's line, with a blank line before it unless the
-    /// document starts there or one is there already, and after it likewise. Null when the caret's line is inside a code fence, front
-    /// matter or an HTML comment, where the marker would not be read.
+    /// document starts there or one is there already, and after it likewise. Null when the caret's line is in code or a table, which
+    /// the marker would split.
     /// </summary>
     public static (int At, string Text, int Caret)? Insertion(string text, int caret)
     {
@@ -45,19 +45,29 @@ internal static class PageBreak
         return (at, insert, at + insert.Length);
     }
 
-    // Whether the lines up to `end` leave a fence, front matter or comment open (SpaceMarks reads fences in quotes and lists too).
+    // Whether the line ending at `end` is in code (a fence, indented code, front matter, an open comment) or a table, where the formatted
+    // view refuses too. SpaceMarks reads fences in quotes and lists.
     private static bool OpenAfter(string text, int end)
     {
         var state = SpaceMarks.State.Start;
+        bool table = false, header = false;   // in a table block; the line before could be its header
         for (var start = 0; start < end;)
         {
             var nl = text.IndexOf('\n', start);
             var stop = nl < 0 || nl >= end ? end : nl;
-            state = SpaceMarks.Step(text[start..stop].TrimEnd('\r'), state).Next;
+            var line = text[start..stop].TrimEnd('\r');
+            state = SpaceMarks.Step(line, state).Next;
+            table = !string.IsNullOrWhiteSpace(line) && (table || (header && IsDelimiterRow(line)));
+            header = !table && state.Fence == '\0' && !state.InCode && !string.IsNullOrWhiteSpace(line);
             start = stop + 1;
         }
-        return state.Fence != '\0';
+        var nextEnd = text.IndexOf('\n', end);
+        var next = text[end..(nextEnd < 0 ? text.Length : nextEnd)].TrimEnd('\r');
+        return state.Fence != '\0' || state.InCode || table || (header && IsDelimiterRow(next));
     }
+
+    private static bool IsDelimiterRow(string line) =>
+        line.Contains('|', StringComparison.Ordinal) && line.Contains('-', StringComparison.Ordinal) && !line.AsSpan().ContainsAnyExcept("|:- \t");
 
     private static int TrailingLineEnds(string s)
     {

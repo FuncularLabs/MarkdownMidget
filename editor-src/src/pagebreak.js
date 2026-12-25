@@ -2,7 +2,7 @@
 // prints. Midget writes only PAGE_BREAK. On screen the paragraph is drawn as a dashed "Page break" line (structure.css, base.css), which
 // print hides (print.css). The text is never touched: the marker is the html atom's own value, as html-render.js keeps it.
 import { $command, $prose } from '@milkdown/kit/utils';
-import { Plugin, PluginKey, NodeSelection, TextSelection } from '@milkdown/kit/prose/state';
+import { Plugin, PluginKey, NodeSelection, Selection, TextSelection } from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import { closeHistory } from '@milkdown/kit/prose/history';
 
@@ -84,32 +84,25 @@ export function pageBreakTransaction(state) {
   if (!paragraph || !html || !canInsertPageBreak(state)) return null;
   const marker = () => paragraph.create(null, html.create({ value: PAGE_BREAK }));
   const tr = state.tr;
+  let at;   // where the marker goes
   if (selection instanceof NodeSelection && selection.node.isBlock) {
-    const at = selection.to;
+    at = selection.to;
     if (!selection.$to.parent.canReplaceWith(selection.$to.index(), selection.$to.index(), paragraph)) return null;
-    tr.insert(at, [marker(), paragraph.create()]);
-    return closeHistory(tr.setSelection(TextSelection.create(tr.doc, at + marker().nodeSize + 1)));
-  }
-  if (!selection.empty) tr.deleteSelection();
-  const $pos = tr.selection.$from;
-  if (!$pos.parent.isTextblock || !$pos.node($pos.depth - 1).canReplaceWith($pos.index($pos.depth - 1), $pos.index($pos.depth - 1), paragraph)) return null;
-  const block = $pos.parent, start = $pos.before(), end = $pos.after(), size = marker().nodeSize;
-  let caret;
-  if (block.type === paragraph && block.content.size === 0) {
-    tr.replaceWith(start, end, [marker(), paragraph.create()]);
-    caret = start + size + 1;
-  } else if ($pos.parentOffset === block.content.size) {
-    tr.insert(end, [marker(), paragraph.create()]);
-    caret = end + size + 1;
-  } else if ($pos.parentOffset === 0) {
-    tr.insert(start, marker());
-    caret = start + size + 1;
+    tr.insert(at, marker());
   } else {
-    tr.split($pos.pos);
-    tr.insert($pos.pos + 1, marker());
-    caret = $pos.pos + 1 + size + 1;
+    if (!selection.empty) tr.deleteSelection();
+    const $pos = tr.selection.$from;
+    if (!$pos.parent.isTextblock || !$pos.node($pos.depth - 1).canReplaceWith($pos.index($pos.depth - 1), $pos.index($pos.depth - 1), paragraph)) return null;
+    const block = $pos.parent, start = $pos.before(), end = $pos.after();
+    if (block.type === paragraph && block.content.size === 0) tr.replaceWith(at = start, end, marker());
+    else if ($pos.parentOffset === block.content.size) tr.insert(at = end, marker());
+    else if ($pos.parentOffset === 0) tr.insert(at = start, marker());
+    else tr.split($pos.pos).insert(at = $pos.pos + 1, marker());
   }
-  return closeHistory(tr.setSelection(TextSelection.create(tr.doc, caret)));
+  // The caret goes to the start of what follows. An empty paragraph saves as `<br />` unless it ends the document, so one is added only there.
+  let caret = Selection.findFrom(tr.doc.resolve(at + marker().nodeSize), 1, true);
+  if (!caret) caret = TextSelection.create(tr.insert(tr.doc.content.size, paragraph.create()).doc, tr.doc.content.size - 1);
+  return closeHistory(tr.setSelection(caret));
 }
 
 /** Format ▸ Page Break and Ctrl+Shift+Enter (the host's binding): refused in a read-only view, as by pageBreakTransaction. */
