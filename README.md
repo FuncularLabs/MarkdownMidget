@@ -144,7 +144,7 @@ editor-src/                 npm/esbuild project that bundles Milkdown -> wwwroot
 - `getMarkdown()` / `setMarkdown(md)` — used for file I/O and the source toggle
 - `cmd(name, …args)` — run a formatting command (`bold`, `italic`, `underline`,
   `strike`, `code`, `h1`..`h6`, `paragraph`, `bullet`, `ordered`, `quote`, `hr`,
-  `codeblock` (language))
+  `pagebreak`, `codeblock` (language))
 - `insertMarkdown(md)` — insert a fragment (used by the link/picture helpers)
 
 The editor posts `loaded` / `ready` / `change` messages back to the WPF host.

@@ -655,3 +655,29 @@ describe('AstralNeighboursSurvive', () => {
     assert.equal(hasEmphasis(), true, 'the emphasis must come back as emphasis');
   });
 });
+
+describe('PageBreakSerialisationIsPinned', () => {
+  // What a whole serialisation writes around a page-break marker (src/pagebreak.js), for a block an edit in the formatted view
+  // rewrites. An untouched block keeps its bytes (PageBreakRoundTrip in pagebreak.test.mjs); these are the forms an edited one takes.
+
+  test('between paragraphs it is its own line with blank lines around it', () => {
+    assert.equal(survives('a\n\n<!-- pagebreak -->\n\nb\n'), 'a\n\n<!-- pagebreak -->\n\nb\n');
+  });
+  test('typed with no blank lines, they are added', () => {
+    assert.equal(survives('a\n<!-- pagebreak -->\nb\n'), 'a\n\n<!-- pagebreak -->\n\nb\n');
+  });
+  test('directly after a heading, a blank line is added', () => {
+    assert.equal(survives('# Head\n<!-- pagebreak -->\nPara\n'), '# Head\n\n<!-- pagebreak -->\n\nPara\n');
+  });
+  test('in a tight list item, a blank line comes before it (the item loosens), and that form is stable', () => {
+    const out = ed.roundTrip('- one\n  <!-- pagebreak -->\n- two\n');
+    assert.equal(out, '- one\n\n  <!-- pagebreak -->\n- two\n');
+    assert.equal(ed.roundTrip(out), out);
+  });
+  test('in a quote, it keeps the quote prefix and gains blank quote lines', () => {
+    assert.equal(survives('> q\n> <!-- pagebreak -->\n> r\n'), '> q\n>\n> <!-- pagebreak -->\n>\n> r\n');
+  });
+  test('two in a row stay two', () => {
+    assert.equal(survives('a\n\n<!-- pagebreak -->\n\n<!-- newpage -->\n\nb\n'), 'a\n\n<!-- pagebreak -->\n\n<!-- newpage -->\n\nb\n');
+  });
+});

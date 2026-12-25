@@ -381,3 +381,31 @@ body {
 .mdm-prosemirror .token.cdata {
   font-style: italic;
 }
+
+/* The page-break marker (pagebreak.js): a dashed line labelled "Page break" across its own paragraph, so it adds no line. Screen only:
+   print.css hides it. */
+.mdm-prosemirror p.mdm-pagebreak {
+  position: relative;
+  min-height: 1em;
+}
+
+.mdm-prosemirror p.mdm-pagebreak::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed;
+}
+
+.mdm-prosemirror p.mdm-pagebreak::after {
+  content: "Page break";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 8px;
+  font-size: 0.75em;
+  line-height: 1;
+  white-space: nowrap;
+}

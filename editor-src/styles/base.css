@@ -219,3 +219,13 @@ body {
 .mdm-prosemirror li.ProseMirror-selectednode::after {
   border-color: var(--mdm-selected-outline);
 }
+
+/* The page-break marker, in the formatting marks' muted colour. */
+.mdm-prosemirror p.mdm-pagebreak::before {
+  border-top-color: var(--mdm-mark);
+}
+
+.mdm-prosemirror p.mdm-pagebreak::after {
+  color: var(--mdm-mark);
+  background: var(--mdm-page-bg);
+}

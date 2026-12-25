@@ -1618,5 +1618,143 @@
   "prop": "print-color-adjust",
   "value": "exact",
   "important": true
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak",
+  "prop": "position",
+  "value": "relative",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak",
+  "prop": "min-height",
+  "value": "1em",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::before",
+  "prop": "content",
+  "value": "\"\"",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::before",
+  "prop": "position",
+  "value": "absolute",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::before",
+  "prop": "left",
+  "value": "0",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::before",
+  "prop": "right",
+  "value": "0",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::before",
+  "prop": "top",
+  "value": "50%",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::before",
+  "prop": "border-top",
+  "value": "1px dashed",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "content",
+  "value": "\"Page break\"",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "position",
+  "value": "absolute",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "left",
+  "value": "50%",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "top",
+  "value": "50%",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "transform",
+  "value": "translate(-50%, -50%)",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "padding",
+  "value": "0 8px",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "font-size",
+  "value": "0.75em",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "line-height",
+  "value": "1",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "white-space",
+  "value": "nowrap",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::before",
+  "prop": "border-top-color",
+  "value": "#c4c8d0",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "color",
+  "value": "#c4c8d0",
+  "important": false
+ },
+ {
+  "where": ".mdm-prosemirror p.mdm-pagebreak::after",
+  "prop": "background",
+  "value": "#ffffff",
+  "important": false
+ },
+ {
+  "where": "@media print > .mdm-prosemirror .mdm-pagebreak",
+  "prop": "display",
+  "value": "none",
+  "important": true
+ },
+ {
+  "where": "@media print > .mdm-prosemirror .mdm-break-before, .mdm-prosemirror pre.mdm-break-before[data-language=\"mermaid\"] + .mdm-mermaid",
+  "prop": "break-before",
+  "value": "page",
+  "important": true
+ },
+ {
+  "where": "@media print > .mdm-prosemirror .mdm-break-before, .mdm-prosemirror pre.mdm-break-before[data-language=\"mermaid\"] + .mdm-mermaid",
+  "prop": "page-break-before",
+  "value": "always",
+  "important": true
  }
 ]

@@ -30,6 +30,7 @@ import { definitionCapture, lineCapture, lineMap } from './line-map.js';
 import { anchorLinks } from './anchor-links.js';
 import { webLinks } from './web-links.js';
 import { frontMatter } from './front-matter.js';
+import { pageBreak, insertPageBreakCommand } from './pagebreak.js';
 
 import {
   wrapInHeadingCommand,
@@ -285,6 +286,8 @@ export function createEditor({
     .use(remarkImageSize)
     .use(resizableImage)
     .use(htmlRender)
+    .use(pageBreak)
+    .use(insertPageBreakCommand)
     .use(history)
     .use(docChanged(onMarkdownUpdated))
     .use(underline)
