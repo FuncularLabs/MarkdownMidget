@@ -13,6 +13,7 @@ import { getScrollAnchor, restoreScrollAnchor } from './scroll-anchor.js';
 import { setSpellRanges, beginSpellCheck, misspellingAt } from './spell-decorate.js';
 import { extractSpellText } from './spell-extract.js';
 import { ignoreTransaction } from './spell-ignore.js';
+import { insertPageBreakCommand, canInsertPageBreak, beforePrint, afterPrint } from './pagebreak.js';
 import { SEPARATOR } from './spell-separator.js';
 import {
   findReset as fReset, findNext as fNext, findPrev as fPrev, findClear as fClear,
@@ -69,6 +70,7 @@ const COMMANDS = {
   ordered: () => callCommand(wrapInOrderedListCommand.key),
   quote: () => callCommand(wrapInBlockquoteCommand.key),
   hr: () => callCommand(insertHrCommand.key),
+  pagebreak: () => callCommand(insertPageBreakCommand.key),
   codeblock: (lang) => callCommand(createCodeBlockCommand.key, lang || ''),
 };
 
@@ -102,10 +104,12 @@ window.addEventListener('beforeprint', () => {
   const p = window.__mdmPrintPrefs || {};
   document.body.classList.toggle('mdm-print-source', !!p.sourceMode);
   document.body.classList.toggle('mdm-print-mono-code', p.colorCode === false);
+  beforePrint(editorView, p);   // page breaks (pagebreak.js)
 });
 window.addEventListener('afterprint', () => {
   document.body.classList.remove('mdm-print-source');
   document.body.classList.remove('mdm-print-mono-code');
+  afterPrint(editorView);
 });
 
 // Tell the host whether undo/redo are available so it can enable/disable buttons.
@@ -228,6 +232,7 @@ function postSelectionState(state) {
       code: markActive(state, m.inlineCode || m.inline_code),
     },
     ...lineStatus(state),   // the status bar's Ln/Col (#10); absent when the document has no numbering
+    pageBreak: canInsertPageBreak(state),   // Format ▸ Page Break greyed out in code or a table
   });
 }
 

@@ -9,6 +9,18 @@ testing before the stable release of the same number.
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-24
+
+1.1.1 plus page breaks and an updated HTML cleaner.
+
+### Added
+
+- **Format ▸ Page Break (Ctrl+Shift+Enter) now starts a new page when you print or export to PDF from the formatted view**: it writes `<!-- pagebreak -->` on a line of its own, with a blank line on each side, which GitHub and other Markdown viewers don't show, and which Markdown Preview Enhanced reads as a page break too. In the formatted view it goes after the paragraph the cursor is in, splitting it as Enter would, and the cursor moves to the start of what follows, or to a new empty line at the end of the document; the formatted view shows it as a dashed line labelled *Page break* that never prints; click it and press Delete to remove it. In the source view the line goes after the cursor's line, and you can type it there yourself. It is one undo step, and the item is greyed out in a read-only window, in a code block and in a table. When printing, Midget also honours `<!-- newpage -->` and the empty page-break `<div>` that Typora, Markdown Monster, HackMD and VS Code's Markdown PDF write, each on a paragraph of its own. A page break at the start or end of the document, next to another, or followed only by `cspell:ignore` comments adds no blank page; inside a list item or a quote the list or quote goes on on the new page; inside a table cell it has no effect; in a code block, or in the middle of a paragraph, it isn't one. Printing from the source view prints the line as text. Opening and saving a document leaves its page-break lines as they were. Before, there was no way to start a new page.
+
+### Changed
+
+- **DOMPurify, which cleans the HTML in a document before the formatted view shows it, is now 3.5.2**: the two advisories against the 3.4 version Midget shipped apply only with its `SAFE_FOR_TEMPLATES` option, which Midget doesn't use, and Midget's settings for it are unchanged, so HTML in a document shows as before.
+
 ## [1.1.1] - 2026-12-09
 
 1.0.3 plus everything finished since: Ignore in This Document, Copy Picture, the view switch keeping your selection, and the fixes below.

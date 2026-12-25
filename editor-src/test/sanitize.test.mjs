@@ -74,3 +74,29 @@ test('keeps anchor target (open-in-new)', () => {
   assert.ok(/target="_blank"/.test(out), out);
   assert.ok(/href="https:\/\/example\.com"/.test(out), out);
 });
+
+// ---- spot checks kept across DOMPurify updates ----
+
+test('removes HTML comments, including the ignore comment and the page-break marker', () => {
+  const out = clean('<!-- cspell:ignore Wordz --><!-- pagebreak --><p>kept</p>');
+  assert.ok(!/<!--|cspell|pagebreak/i.test(out), out);
+  assert.ok(/<p>kept<\/p>/.test(out), out);
+});
+
+test('a pasted HTML fragment keeps its link and image and loses the comment and handler', () => {
+  const out = clean('<p><!--StartFragment--><a href="https://example.com/a">a link</a> ' +
+    '<img src="https://example.com/p.png" alt="pic" onload="alert(1)"><!--EndFragment--></p>');
+  assert.ok(/<a href="https:\/\/example\.com\/a">a link<\/a>/.test(out), out);
+  assert.ok(/<img[^>]+src="https:\/\/example\.com\/p\.png"/.test(out) && /alt="pic"/.test(out), out);
+  assert.ok(!/<!--|onload/i.test(out), out);
+});
+
+test('keeps the style and class of the page-break divs other editors write', () => {
+  assert.match(clean('<div style="page-break-after: always;"></div>'), /style="page-break-after: always;"/);
+  assert.match(clean('<div class="page"></div>'), /class="page"/);
+});
+
+test('SAFE_FOR_TEMPLATES stays off: template braces are left as written', () => {
+  assert.equal(SANITIZE_OPTS.SAFE_FOR_TEMPLATES, undefined);
+  assert.match(clean('<p>{{ name }} ${x}</p>'), /\{\{ name \}\} \$\{x\}/);
+});

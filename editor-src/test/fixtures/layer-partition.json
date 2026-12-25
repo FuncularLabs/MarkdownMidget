@@ -151,7 +151,24 @@
   ".mdm-prosemirror li { margin }",
   ".mdm-prosemirror li > ol, .mdm-prosemirror li > ul { margin }",
   ".mdm-mark-break { padding }",
-  ".mdm-prosemirror .token.cdata, .mdm-prosemirror .token.comment, .mdm-prosemirror .token.doctype, .mdm-prosemirror .token.prolog { font-style }"
+  ".mdm-prosemirror .token.cdata, .mdm-prosemirror .token.comment, .mdm-prosemirror .token.doctype, .mdm-prosemirror .token.prolog { font-style }",
+  ".mdm-prosemirror p.mdm-pagebreak { position }",
+  ".mdm-prosemirror p.mdm-pagebreak { min-height }",
+  ".mdm-prosemirror p.mdm-pagebreak::before { content }",
+  ".mdm-prosemirror p.mdm-pagebreak::before { position }",
+  ".mdm-prosemirror p.mdm-pagebreak::before { left }",
+  ".mdm-prosemirror p.mdm-pagebreak::before { right }",
+  ".mdm-prosemirror p.mdm-pagebreak::before { top }",
+  ".mdm-prosemirror p.mdm-pagebreak::before { border-top }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { content }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { position }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { left }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { top }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { transform }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { padding }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { font-size }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { line-height }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { white-space }"
  ],
  "base": [
   ":root { color-scheme }",
@@ -200,7 +217,10 @@
   "@container (not style(--mdm-selection-bg: none)) and (not style(--mdm-selection-fg: none)) > .mdm-prosemirror:not(.ProseMirror-hideselection)::selection { background-color }",
   "@container (not style(--mdm-selection-bg: none)) and (not style(--mdm-selection-fg: none)) > .mdm-prosemirror:not(.ProseMirror-hideselection)::selection { color }",
   ".mdm-prosemirror .ProseMirror-selectednode:not(li) { outline-color }",
-  ".mdm-prosemirror li.ProseMirror-selectednode::after { border-color }"
+  ".mdm-prosemirror li.ProseMirror-selectednode::after { border-color }",
+  ".mdm-prosemirror p.mdm-pagebreak::before { border-top-color }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { color }",
+  ".mdm-prosemirror p.mdm-pagebreak::after { background }"
  ],
  "print": [
   "@media print > .mdm-prosemirror pre[data-language=\"mermaid\"] { display }",
@@ -277,6 +297,9 @@
   "@media print > .mdm-prosemirror td { background }",
   "@media print > .mdm-prosemirror tbody tr:nth-child(odd) td { background }",
   "@media print > .mdm-prosemirror tbody tr:nth-child(odd) td { -webkit-print-color-adjust }",
-  "@media print > .mdm-prosemirror tbody tr:nth-child(odd) td { print-color-adjust }"
+  "@media print > .mdm-prosemirror tbody tr:nth-child(odd) td { print-color-adjust }",
+  "@media print > .mdm-prosemirror .mdm-pagebreak { display }",
+  "@media print > .mdm-prosemirror .mdm-break-before, .mdm-prosemirror pre.mdm-break-before[data-language=\"mermaid\"] + .mdm-mermaid { break-before }",
+  "@media print > .mdm-prosemirror .mdm-break-before, .mdm-prosemirror pre.mdm-break-before[data-language=\"mermaid\"] + .mdm-mermaid { page-break-before }"
  ]
 }

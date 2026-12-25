@@ -181,7 +181,7 @@
                         <Separator />
                         <MenuItem Header="_Settings…" Click="Settings_Click" />
                     </MenuItem>
-                    <MenuItem x:Name="FormatMenu" Header="F_ormat">
+                    <MenuItem x:Name="FormatMenu" Header="F_ormat" SubmenuOpened="FormatMenu_Opened">
                         <MenuItem x:Name="MenuBoldItem" Header="_Bold" InputGestureText="Ctrl+B" Click="Bold_Click" />
                         <MenuItem x:Name="MenuItalicItem" Header="_Italic" InputGestureText="Ctrl+I" Click="Italic_Click" />
                         <MenuItem x:Name="MenuUnderlineItem" Header="_Underline" InputGestureText="Ctrl+U" Click="Underline_Click" />
@@ -192,6 +192,7 @@
                         <MenuItem Header="_Numbered List" Click="Ordered_Click" />
                         <MenuItem Header="Block _Quote" Click="Quote_Click" />
                         <MenuItem Header="_Horizontal Rule" Click="Hr_Click" />
+                        <MenuItem x:Name="MenuPageBreakItem" Header="_Page Break" InputGestureText="Ctrl+Shift+Enter" Click="PageBreak_Click" />
                     </MenuItem>
                     <MenuItem x:Name="StyleMenu" Header="St_yle">
                         <MenuItem Header="_Paragraph" InputGestureText="Ctrl+0" Click="Style_Click" Tag="paragraph" />

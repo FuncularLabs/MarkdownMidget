@@ -325,4 +325,16 @@
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+
+  /* Page breaks (pagebreak.js): the marker never prints, and the block its beforeprint pass marked starts a page. A mermaid code block
+     doesn't print, so its diagram takes the break. */
+  .mdm-prosemirror .mdm-pagebreak {
+    display: none !important;
+  }
+
+  .mdm-prosemirror .mdm-break-before,
+  .mdm-prosemirror pre.mdm-break-before[data-language="mermaid"] + .mdm-mermaid {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
 }
