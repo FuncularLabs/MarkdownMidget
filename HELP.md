@@ -76,6 +76,7 @@ or drop your selection.
 | Focus the Style box | Ctrl+Shift+H |
 | Insert link | Ctrl+K |
 | Exit a code block (new paragraph below) | Ctrl+Enter |
+| Insert a page break | Ctrl+Shift+Enter |
 | Toggle markdown source | Ctrl+E |
 | Find / Replace | Ctrl+F / Ctrl+H |
 | Go to line | Ctrl+G |
@@ -358,6 +359,30 @@ The print stylesheet automatically:
 - Avoids page breaks inside tables, code blocks, and headings.
 - Prints **whatever view is current** — Markdown source prints as monospaced
   text; WYSIWYG prints the rendered document.
+
+### Page breaks
+
+**Format ▸ Page Break** (or **Ctrl+Shift+Enter**) starts a new page at the caret when you print or export
+to PDF from the formatted view. It writes this line into the document, with a blank line on each side:
+
+`<!-- pagebreak -->`
+
+The formatted view shows it as a dashed line labelled *Page break*, which never prints; click it and press
+**Delete** to remove it. The source view shows the line as it is, and you can type it there yourself. Other
+Markdown viewers, GitHub among them, show nothing for it.
+
+- When printing, Midget also honours `<!-- newpage -->`, and the empty `<div>` other editors write: one whose
+  style holds `page-break-after: always`, `page-break-before: always`, `break-after: page` or
+  `break-before: page`, or whose class is `page`, `page-break` or `pagebreak`. Each must be a paragraph of
+  its own; upper or lower case, and extra spaces inside the comment, are fine.
+- Not page breaks: `\newpage`, `+++`, `---` (a horizontal rule), a comment with other words in it, the line
+  in the middle of a paragraph, or the line inside a code block or inline code, which prints as code.
+- A page break at the very start or end of the document, or next to another one, adds no blank page.
+- Inside a list item or a quote, the list or quote continues on the new page. **Inside a table cell a page
+  break has no effect**, because a table can't be split mid-cell.
+- **Printing from the source view** prints the line as text, like the rest of the source.
+- The item is greyed out in a read-only window, and while the caret is inside a code block or, in the formatted
+  view, a table.
 
 ## Document width & zoom
 
