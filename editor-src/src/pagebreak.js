@@ -101,6 +101,7 @@ export function pageBreakTransaction(state) {
   }
   // The caret goes to the start of what follows. An empty paragraph saves as `<br />` unless it ends the document, so one is added only there.
   let caret = Selection.findFrom(tr.doc.resolve(at + marker().nodeSize), 1, true);
+  while (caret && isPageBreakParagraph(caret.$from.parent)) caret = Selection.findFrom(tr.doc.resolve(caret.$from.after()), 1, true);   // typing there would unmake it
   if (!caret) caret = TextSelection.create(tr.insert(tr.doc.content.size, paragraph.create()).doc, tr.doc.content.size - 1);
   return closeHistory(tr.setSelection(caret));
 }

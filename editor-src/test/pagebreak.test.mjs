@@ -177,6 +177,24 @@ describe('PageBreakInsert', () => {
       assert.deepEqual([$c.parent.textContent, $c.parentOffset], [next, 0]);
     });
   }
+  // Typing after the insert must not land in a marker that already follows, which would turn it into text and lose its break.
+  for (const [where, md, after, saved] of [
+    ['a paragraph before a marker', 'a\n\n<!-- pagebreak -->\n\nb\n', 'a', 'a\n\n<!-- pagebreak -->\n\n<!-- pagebreak -->\n\nXb\n'],
+    ['a paragraph before two markers', 'a\n\n<!-- pagebreak -->\n\n<!-- newpage -->\n\nb\n', 'a',
+      'a\n\n<!-- pagebreak -->\n\n<!-- pagebreak -->\n\n<!-- newpage -->\n\nXb\n'],
+    ['a heading before a marker', '# H\n\n<!-- pagebreak -->\n\nb\n', 'H', '# H\n\n<!-- pagebreak -->\n\n<!-- pagebreak -->\n\nXb\n'],
+    ['a paragraph before a marker that ends the document', 'a\n\n<!-- pagebreak -->\n', 'a', 'a\n\n<!-- pagebreak -->\n\n<!-- pagebreak -->\n\nX\n'],
+  ]) {
+    test(`at the end of ${where}: typing goes past the markers, and every marker survives`, () => {
+      load(md);
+      const before = markers().length;
+      caret(textAt(after) + after.length);
+      assert.equal(insert(), true);
+      v().dispatch(v().state.tr.insertText('X'));
+      assert.equal(markers().length, before + 1);
+      assert.equal(save(), saved);
+    });
+  }
   test('at the end of a quote that ends the document: saves only the marker', () => {
     load('> q\n');
     caret(textAt('q') + 1);
