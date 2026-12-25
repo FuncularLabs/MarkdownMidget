@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     private bool _dirty;
     private bool _editorReady;
     private bool _sourceMode;
+    private bool _formattedPageBreak = true;   // the editor's answer: may Format ▸ Page Break go at its caret (not in code or a table)
 
     /// <summary>
     /// How many times the window has STARTED switching between the formatted and
@@ -543,6 +544,7 @@ public partial class MainWindow : Window
                     if (d.RootElement.TryGetProperty("line", out var ln) && d.RootElement.TryGetProperty("col", out var cl))
                         ShowCaret((ln.GetInt32(), cl.GetInt32()));
                     else StatusCaret.Text = string.Empty;
+                    _formattedPageBreak = !d.RootElement.TryGetProperty("pageBreak", out var pb) || pb.ValueKind != JsonValueKind.False;
                 }
                 break;
             case "history":
@@ -4682,6 +4684,30 @@ public partial class MainWindow : Window
     private void Ordered_Click(object sender, RoutedEventArgs e) => EditorCommand("ordered");
     private void Quote_Click(object sender, RoutedEventArgs e) => EditorCommand("quote");
     private void Hr_Click(object sender, RoutedEventArgs e) => EditorCommand("hr");
+    private void PageBreak_Click(object sender, RoutedEventArgs e) => InsertPageBreak();
+
+    private void FormatMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        if (!MenuAccessKeys.IsOwnSubmenuOpening(sender, e.OriginalSource)) return;
+        MenuPageBreakItem.IsEnabled = CanInsertPageBreak();
+    }
+
+    private bool CanInsertPageBreak() =>
+        PageBreak.CanInsert(_readOnly || _closed || _isHelpWindow || (_sourceMode ? SourceBox.IsReadOnly : !_editorReady),
+                            _sourceMode, _sourceMode ? SourceBox.Text : string.Empty, SourceBox.CaretIndex, _formattedPageBreak);
+
+    /// <summary>Format ▸ Page Break and Ctrl+Shift+Enter, in either view; the menu item's state is UX, this is the guard.</summary>
+    private void InsertPageBreak()
+    {
+        if (!CanInsertPageBreak()) return;
+        if (_sourceMode)
+        {
+            SourceFormat.InsertPageBreak(SourceBox);
+            return;
+        }
+        _ = RunEditorAsync($"window.MDM.cmd({JsLiteral("pagebreak")})");
+        RefocusEditor();
+    }
 
     private void StyleCombo_Changed(object sender, SelectionChangedEventArgs e)
     {
@@ -5920,6 +5946,7 @@ public partial class MainWindow : Window
         Bind(Key.F3, ModifierKeys.Shift, (_, _) => FindNextRequested(forward: false));
         Bind(Key.F1, ModifierKeys.None, (_, _) => Help_Click(this, new RoutedEventArgs()));
         Bind(Key.H, ModifierKeys.Control | ModifierKeys.Shift, (_, _) => FocusStyle_Click(this, new RoutedEventArgs()));
+        Bind(PageBreak.Gesture.Key, PageBreak.Gesture.Modifiers, (_, _) => InsertPageBreak());
 
         // Ctrl+0..Ctrl+5 apply paragraph styles (also work via the editor keymap in WYSIWYG).
         var styleKeys = new[] { (Key.D0, "paragraph"), (Key.D1, "h1"), (Key.D2, "h2"),

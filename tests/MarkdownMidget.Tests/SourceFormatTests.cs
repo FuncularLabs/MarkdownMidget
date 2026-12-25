@@ -164,4 +164,36 @@ public class SourceFormatTests
         Assert.NotEqual("keep", after);
         Assert.Equal("keep", restored);
     }
+
+    [Fact]
+    public void PageBreakInsertsAfterTheCaretLineAsOneUndoUnit()
+    {
+        var (inserted, caret, after, restored) = On(ed =>
+        {
+            ed.Text = "first line\nsecond\n";
+            ed.CaretIndex = 3;
+            var ok = SourceFormat.InsertPageBreak(ed);
+            var a = ed.Text;
+            var c = ed.CaretIndex;
+            ed.Undo();
+            return (ok, c, a, ed.Text);
+        });
+        Assert.True(inserted);
+        Assert.Equal("first line\n\n<!-- pagebreak -->\n\nsecond\n", after);
+        Assert.Equal("first line\n\n<!-- pagebreak -->\n\n".Length, caret);   // at the start of the next line of text
+        Assert.Equal("first line\nsecond\n", restored);
+    }
+
+    [Fact]
+    public void PageBreakInsideACodeFenceChangesNothing()
+    {
+        var (inserted, text) = On(ed =>
+        {
+            ed.Text = "```\ncode\n```\n";
+            ed.CaretIndex = 5;
+            return (SourceFormat.InsertPageBreak(ed), ed.Text);
+        });
+        Assert.False(inserted);
+        Assert.Equal("```\ncode\n```\n", text);
+    }
 }

@@ -46,6 +46,18 @@ internal static partial class SourceFormat
         tb.Focus();
     }
 
+    /// <summary>Format ▸ Page Break: <see cref="PageBreak.Insertion"/> as one undo unit, the caret after it. False, and no edit, inside a
+    /// code fence.</summary>
+    public static bool InsertPageBreak(SourceEditor tb)
+    {
+        if (PageBreak.Insertion(tb.Text, tb.CaretIndex) is not { } edit) return false;
+        tb.Select(edit.At, 0);
+        tb.SelectedText = edit.Text;
+        tb.SelectionStart = edit.Caret;
+        tb.Focus();
+        return true;
+    }
+
     /// <summary>Wraps the selection (or the caret) with markers.</summary>
     private static void Wrap(SourceEditor tb, string left, string right)
     {
